@@ -1,0 +1,79 @@
+import { expect, test } from "bun:test";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const CHECK = join(process.cwd(), "scripts/check-plugin-version.ts");
+const BUN = process.execPath;
+
+function fixture(rootVersion: string | undefined, hostVersion: string | undefined) {
+  const root = mkdtempSync(join(tmpdir(), "rill-plugin-version-"));
+  const hostDirectory = join(root, "plugins/rill/.claude-plugin");
+  mkdirSync(hostDirectory, { recursive: true });
+  const rootManifest = {
+    name: "rill",
+    ...(rootVersion === undefined ? {} : { version: rootVersion }),
+  };
+  const hostManifest = {
+    name: "rill",
+    ...(hostVersion === undefined ? {} : { version: hostVersion }),
+  };
+  writeFileSync(join(root, "plugin.json"), JSON.stringify(rootManifest));
+  writeFileSync(join(hostDirectory, "plugin.json"), JSON.stringify(hostManifest));
+  return root;
+}
+
+function runCheck(root: string) {
+  return spawnSync(BUN, [CHECK], { cwd: root, encoding: "utf8" });
+}
+
+test("plugin version gate accepts matching authoritative and host manifest versions", () => {
+  const root = fixture("1.2.3", "1.2.3");
+  try {
+    const result = runCheck(root);
+    expect(result.error).toBeUndefined();
+    expect(result.status).toBe(0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("plugin version gate rejects mismatched root and host manifests", () => {
+  const root = fixture("1.2.3", "1.2.4");
+  try {
+    const result = runCheck(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(
+      `plugin.json (1.2.3) and ${join(root, "plugins/rill/.claude-plugin/plugin.json")} (1.2.4)`,
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("plugin version gate rejects missing versions and names the affected manifest", () => {
+  for (const { rootVersion, hostVersion, expectedPath } of [
+    { rootVersion: undefined, hostVersion: "1.2.3", expectedPath: "plugin.json" },
+    {
+      rootVersion: "1.2.3",
+      hostVersion: undefined,
+      expectedPath: "plugins/rill/.claude-plugin/plugin.json",
+    },
+    { rootVersion: "", hostVersion: "1.2.3", expectedPath: "plugin.json" },
+    {
+      rootVersion: "1.2.3",
+      hostVersion: "",
+      expectedPath: "plugins/rill/.claude-plugin/plugin.json",
+    },
+  ]) {
+    const root = fixture(rootVersion, hostVersion);
+    try {
+      const result = runCheck(root);
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain(expectedPath);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});

@@ -7,7 +7,7 @@ install:
 hooks-install:
     bun run hooks:install
 
-check: lint format-check typecheck architecture deadcode markdown test semgrep
+check: lint format-check typecheck architecture deadcode markdown plugin-version test semgrep
 
 test:
     bun test
@@ -29,6 +29,9 @@ architecture:
 
 deadcode:
     bun run knip
+
+plugin-version:
+    bun scripts/check-plugin-version.ts
 
 markdown:
     uvx --from "rumdl==$(bun toolchain/version.ts rumdl)" rumdl check .
