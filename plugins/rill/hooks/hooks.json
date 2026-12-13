@@ -2,7 +2,7 @@
   "hooks": {
     "UserPromptExpansion": [
       {
-        "matcher": "^rill-framework:(rill|rill-stop|rill-opt-in)$",
+        "matcher": "^rill:(rill|rill-stop|rill-opt-in)$",
         "hooks": [
           {
             "type": "command",

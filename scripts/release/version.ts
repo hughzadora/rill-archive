@@ -57,10 +57,9 @@ export type Allocation =
  */
 const RELEASED_PREFIXES = [
   "plugin.json",
+  "plugins/rill/",
   ".claude-plugin/",
   ".agents/plugins/",
-  "hooks/",
-  "skills/",
   "packages/rill-compiler/",
 ];
 

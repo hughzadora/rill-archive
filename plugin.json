@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "rill-framework",
+  "name": "rill",
   "version": "0.5.2",
   "description": "An agent engineering workflow shaped by Owner preferences, using upstream pstack and local-first verification.",
   "author": { "name": "hughzadora" },

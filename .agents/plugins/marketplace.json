@@ -1,9 +1,9 @@
 {
-  "name": "rill-framework",
+  "name": "rill",
   "plugins": [
     {
-      "name": "rill-framework",
-      "source": { "source": "local", "path": "./" },
+      "name": "rill",
+      "source": { "source": "local", "path": "./plugins/rill" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Development"
     }

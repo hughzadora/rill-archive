@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, extname } from "node:path";
+import { dirname, join, relative, resolve, extname, sep } from "node:path";
 import Ajv2020 from "ajv/dist/2020";
 import { matchesGlob } from "../evals/runner/assertions";
 import { installedPstackSkills } from "../evals/runner/harness";
@@ -49,6 +49,9 @@ export function validateAgainstSchema(
 // --- manifests -----------------------------------------------------------
 
 export const CANONICAL_MANIFEST = "plugin.json";
+export const PLUGIN_ROOT = "plugins/rill";
+export const PLUGIN_SKILLS = `${PLUGIN_ROOT}/skills`;
+export const PLUGIN_HOOKS = `${PLUGIN_ROOT}/hooks`;
 
 // Fields the canonical plugin manifest must define and every mirror must repeat.
 const SHARED_FIELDS = ["name", "version", "description", "author", "license", "repository"] as const;
@@ -229,6 +232,92 @@ export function checkManifests(
   if (results.length === 0) {
     results.push({ ok: true, message: `manifests agree with ${canonicalPath}` });
   }
+  return results;
+}
+
+/**
+ * The native Marketplace/catalog entries must point at the isolated runtime
+ * directory, not the repository root. A root source would ship the whole
+ * development workspace (lockfile, compiler, tests, evals) to a consumer.
+ */
+export function checkNativeCatalogSources(claude: unknown, agents: unknown): Result[] {
+  const results: Result[] = [];
+  const entryOf = (catalog: unknown): Record<string, unknown> | undefined =>
+    isRecord(catalog) && Array.isArray(catalog.plugins)
+      ? (catalog.plugins as unknown[]).find((entry): entry is Record<string, unknown> => isRecord(entry) && entry.name === "rill")
+      : undefined;
+  const claudeEntry = entryOf(claude);
+  const agentsEntry = entryOf(agents);
+  if (!isRecord(claudeEntry) || claudeEntry.source !== `./${PLUGIN_ROOT}`) {
+    results.push({ ok: false, message: `Claude Marketplace source must be ./${PLUGIN_ROOT}` });
+  }
+  if (!isRecord(agentsEntry) || !isRecord(agentsEntry.source) || agentsEntry.source.path !== `./${PLUGIN_ROOT}`) {
+    results.push({ ok: false, message: `agent catalog source.path must be ./${PLUGIN_ROOT}` });
+  }
+  if (results.length === 0) results.push({ ok: true, message: `both catalogs target ${PLUGIN_ROOT}` });
+  return results;
+}
+
+/**
+ * The runtime payload must hold only what a consumer runs: Skills, Hooks and
+ * their runtime script, the manifests, icon, and the license. Anything else —
+ * a lockfile, a compiler, tests, fixtures, evals, development config, or a
+ * nested symlink — is a development artifact that must not ship.
+ */
+export function checkPluginPayload(files: readonly string[]): Result[] {
+  const developmentOnly =
+    /(?:^|\/)(?:__tests__|evals|fixtures|node_modules|test|tests|\.git|\.github|\.claude|\.agents)(?:\/|$)|(?:^|\/)[^/]*(?:\.test|\.spec)\.[^/]+$|(?:^|\/)(?:package\.json|(?:bun\.lock(?:b)?|package-lock\.json|pnpm-lock\.ya?ml|yarn\.lock|npm-shrinkwrap\.json)|tsconfig(?:\.[^/]*)?\.json|(?:eslint|prettier|vitest|jest|vite|webpack|rollup|postcss|babel)\.config\.[^/]+|biome\.jsonc?|\.editorconfig|\.npmrc|\.gitignore)$/i;
+  const allowed = (path: string) =>
+    !path.endsWith(" [symlink]") &&
+    !developmentOnly.test(path) &&
+    (path === ".claude-plugin/plugin.json" ||
+      path === ".claude-plugin/icon.png" ||
+      path === "hooks/hooks.json" ||
+      path === "hooks/rill-session.mjs" ||
+      path === "LICENSE" ||
+      path.startsWith("skills/"));
+  const problems = files.filter((path) => !allowed(path));
+  return problems.length === 0
+    ? [{ ok: true, message: `plugin payload contains ${files.length} runtime file(s) only` }]
+    : problems.map((path) => ({ ok: false, message: `plugin payload includes development or unexpected file: ${path}` }));
+}
+
+function listRelativeFiles(dir: string): string[] {
+  const out: string[] = [];
+  const root = `${dir}/`;
+  const walk = (rel: string) => {
+    for (const entry of readdirSync(join(ROOT, rel), { withFileTypes: true })) {
+      const next = join(rel, entry.name).split(sep).join("/");
+      if (entry.isSymbolicLink()) out.push(`${next.slice(root.length)} [symlink]`);
+      else if (entry.isDirectory()) walk(next);
+      else out.push(next.slice(root.length));
+    }
+  };
+  walk(dir);
+  return out.sort();
+}
+
+export function checkPluginRoot(): Result[] {
+  const files = listRelativeFiles(PLUGIN_ROOT);
+  const results = checkPluginPayload(files);
+  const rootLicense = read("LICENSE");
+  if (files.includes("LICENSE")) {
+    const runtimeLicense = safe(() => read(`${PLUGIN_ROOT}/LICENSE`), `${PLUGIN_ROOT}/LICENSE`);
+    if ("error" in runtimeLicense) results.push(runtimeLicense.error);
+    else if (runtimeLicense.value !== rootLicense) {
+      results.push({ ok: false, message: "plugin LICENSE differs from the repository LICENSE" });
+    }
+  }
+  for (const required of [".claude-plugin/plugin.json", "hooks/hooks.json", "hooks/rill-session.mjs", "LICENSE"]) {
+    if (!files.includes(required)) results.push({ ok: false, message: `plugin runtime is missing ${required}` });
+  }
+  if (files.includes(".claude-plugin/marketplace.json")) {
+    results.push({ ok: false, message: "plugin runtime must not contain a Marketplace catalog" });
+  }
+  if (!files.some((path) => path.startsWith("skills/") && path.endsWith("/SKILL.md"))) {
+    results.push({ ok: false, message: "plugin runtime has no discoverable Skills" });
+  }
+  if (results.length === 0) results.push({ ok: true, message: `${files.length} runtime files in ${PLUGIN_ROOT}` });
   return results;
 }
 
@@ -971,7 +1060,7 @@ function main(): void {
 
   const manifestPaths = [
     CANONICAL_MANIFEST,
-    ".claude-plugin/plugin.json",
+    `${PLUGIN_ROOT}/.claude-plugin/plugin.json`,
     ".claude-plugin/marketplace.json",
     ".agents/plugins/marketplace.json",
   ];
@@ -986,13 +1075,19 @@ function main(): void {
   groups.push(["manifests", manifestResults]);
 
   groups.push([
+    "native catalog sources",
+    checkNativeCatalogSources(manifests[".claude-plugin/marketplace.json"], manifests[".agents/plugins/marketplace.json"]),
+  ]);
+  groups.push(["plugin payload", checkPluginRoot()]);
+
+  groups.push([
     "versions",
     checkVersions(ROOT).map((r) => ({ ok: r.ok, message: r.message })),
   ]);
 
   const evalResults: Result[] = [];
-  const skillNames = listFiles("skills", (n) => n === "SKILL.md").map((path) =>
-    path.slice("skills/".length, path.length - "/SKILL.md".length),
+  const skillNames = listFiles(PLUGIN_SKILLS, (n) => n === "SKILL.md").map((path) =>
+    path.slice(`${PLUGIN_SKILLS}/`.length, path.length - "/SKILL.md".length),
   );
   for (const path of listFiles("evals", (n) => n.endsWith(".json") && !n.endsWith(".schema.json"))) {
     // Generated reports are evidence, not a checked contract.
@@ -1029,7 +1124,7 @@ function main(): void {
   }
   groups.push(["evals", evalResults]);
 
-  const skillFiles = listFiles("skills", (n) => n === "SKILL.md").map((path) => ({ path, text: read(path) }));
+  const skillFiles = listFiles(PLUGIN_SKILLS, (n) => n === "SKILL.md").map((path) => ({ path, text: read(path) }));
   groups.push(["skills", checkSkills(skillFiles, true)]);
 
   const linkFiles = listFiles(".", (n) => n.endsWith(".md"))
@@ -1042,12 +1137,12 @@ function main(): void {
 
   const heritageResults: Result[] = [];
   const heritageSchema = safe(
-    () => readJson("skills/rill-heritage/references/register.schema.json"),
-    "skills/rill-heritage/references/register.schema.json",
+    () => readJson(`${PLUGIN_SKILLS}/rill-heritage/references/register.schema.json`),
+    `${PLUGIN_SKILLS}/rill-heritage/references/register.schema.json`,
   );
   const heritageData = safe(
-    () => readJson("skills/rill-heritage/references/register.json"),
-    "skills/rill-heritage/references/register.json",
+    () => readJson(`${PLUGIN_SKILLS}/rill-heritage/references/register.json`),
+    `${PLUGIN_SKILLS}/rill-heritage/references/register.json`,
   );
   if ("error" in heritageSchema) heritageResults.push(heritageSchema.error);
   else if ("error" in heritageData) heritageResults.push(heritageData.error);

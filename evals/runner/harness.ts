@@ -141,7 +141,7 @@ export function armViolation(
 export function composePrompt(arm: Arm, task: string): string {
   // The only instruction is the explicit Rill activation. The task must not
   // name the expected stage: routing itself is what the run measures.
-  if (arm === "with-skills") return `/rill-framework:rill\n\n${task}`;
+  if (arm === "with-skills") return `/rill:rill\n\n${task}`;
   return task;
 }
 
@@ -181,14 +181,15 @@ export function createPluginSnapshot(root = REPO_ROOT): string {
   const parent = mkdtempSync(join(tmpdir(), "rill-eval-plugin-"));
   // The host names the plugin after the directory that holds it, so the copy
   // keeps the name the real plugin has: the agent sees the same namespace.
-  const snapshot = join(parent, "rill-framework");
+  const snapshot = join(parent, "rill");
+  const runtime = join(root, "plugins/rill");
   mkdirSync(snapshot, { recursive: true });
   mkdirSync(join(snapshot, ".claude-plugin"));
   mkdirSync(join(snapshot, "hooks"));
   for (const file of [".claude-plugin/plugin.json", "hooks/hooks.json", "hooks/rill-session.mjs"]) {
-    copyFileSync(join(root, file), join(snapshot, file));
+    copyFileSync(join(runtime, file), join(snapshot, file));
   }
-  cpSync(join(root, "skills"), join(snapshot, "skills"), { recursive: true });
+  cpSync(join(runtime, "skills"), join(snapshot, "skills"), { recursive: true });
   return snapshot;
 }
 
@@ -679,9 +680,9 @@ export function nativeSkillCalls(toolUses: ToolUse[]): string[] {
   return [...names].filter((name) => RILL_SKILLS.has(name)).sort();
 }
 
-/** The skill names this repository ships, read from `skills/` once. */
+/** The skill names this repository ships, read from the plugin runtime once. */
 export const RILL_SKILLS: ReadonlySet<string> = new Set(
-  readdirSync(join(REPO_ROOT, "skills"), { withFileTypes: true })
+  readdirSync(join(REPO_ROOT, "plugins/rill/skills"), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name),
 );

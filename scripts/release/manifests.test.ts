@@ -53,12 +53,12 @@ describe("checkVersions", () => {
 
 describe("syncVersions", () => {
   test("writes the canonical version into drifted mirrors", () => {
-    const root = scratch("0.2.0", { ".claude-plugin/plugin.json": "0.1.9" });
+    const root = scratch("0.2.0", { [MIRRORS[0]]: "0.1.9" });
     try {
       const changed = syncVersions(root);
-      expect(changed).toContain(".claude-plugin/plugin.json");
+      expect(changed).toContain(MIRRORS[0]);
       expect(checkVersions(root).every((r) => r.ok)).toBe(true);
-      const mirror = JSON.parse(readFileSync(join(root, ".claude-plugin/plugin.json"), "utf8"));
+      const mirror = JSON.parse(readFileSync(join(root, MIRRORS[0]), "utf8"));
       expect(mirror.version).toBe("0.2.0");
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -126,9 +126,9 @@ describe("setVersion", () => {
         join(root, "packages/rill-compiler/package.json"),
         '{\n  "name": "rill-compiler",\n  "version": "0.1.0"\n}\n',
       );
-      mkdirSync(join(root, ".claude-plugin"), { recursive: true });
+      mkdirSync(join(root, MIRRORS[0], ".."), { recursive: true });
       writeFileSync(
-        join(root, ".claude-plugin/plugin.json"),
+        join(root, MIRRORS[0]),
         '{\n  "name": "x",\n  "version": "0.1.0"\n}\n',
       );
       setVersion(root, "0.1.1");
@@ -144,13 +144,13 @@ describe("setVersion", () => {
     const root = mkdtempSync(join(tmpdir(), "rill-release-"));
     try {
       mkdirSync(join(root, "packages/rill-compiler"), { recursive: true });
-      mkdirSync(join(root, ".claude-plugin"), { recursive: true });
+      mkdirSync(join(root, MIRRORS[0], ".."), { recursive: true });
       writeFileSync(
         join(root, "plugin.json"),
         '{\n  "name": "x",\n  "dependency": { "version": "9.9.9" },\n  "version": "0.1.0"\n}\n',
       );
       writeFileSync(join(root, "packages/rill-compiler/package.json"), '{ "name": "c", "version": "0.1.0" }\n');
-      writeFileSync(join(root, ".claude-plugin/plugin.json"), '{ "name": "x", "version": "0.1.0" }\n');
+      writeFileSync(join(root, MIRRORS[0]), '{ "name": "x", "version": "0.1.0" }\n');
       setVersion(root, "0.2.0");
       const text = readFileSync(join(root, "plugin.json"), "utf8");
       expect(text).toContain('"dependency": { "version": "9.9.9" }');
@@ -165,10 +165,10 @@ describe("setVersion", () => {
     const root = mkdtempSync(join(tmpdir(), "rill-release-"));
     try {
       mkdirSync(join(root, "packages/rill-compiler"), { recursive: true });
-      mkdirSync(join(root, ".claude-plugin"), { recursive: true });
+      mkdirSync(join(root, MIRRORS[0], ".."), { recursive: true });
       writeFileSync(join(root, "plugin.json"), '{"name":"x","version":"0.1.0","a":{"version":"7.7.7"}}');
       writeFileSync(join(root, "packages/rill-compiler/package.json"), '{"name":"c","version":"0.1.0"}');
-      writeFileSync(join(root, ".claude-plugin/plugin.json"), '{"name":"x","version":"0.1.0"}');
+      writeFileSync(join(root, MIRRORS[0]), '{"name":"x","version":"0.1.0"}');
       setVersion(root, "0.1.1");
       expect(readFileSync(join(root, "plugin.json"), "utf8")).toBe(
         '{"name":"x","version":"0.1.1","a":{"version":"7.7.7"}}',

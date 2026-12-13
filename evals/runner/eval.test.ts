@@ -663,7 +663,7 @@ describe("arm filtering", () => {
 describe("transcript parsing", () => {
   test("parseStream reads complete JSON lines and records the broken ones", () => {
     const stdout = [
-      JSON.stringify({ type: "system", subtype: "init", slash_commands: ["rill-framework:rill"] }),
+      JSON.stringify({ type: "system", subtype: "init", slash_commands: ["rill:rill"] }),
       "plain log line",
       '{"type":"result","result":"trunc',
       JSON.stringify({ type: "result", result: "done", total_cost_usd: 0.5 }),
@@ -674,7 +674,7 @@ describe("transcript parsing", () => {
   });
 
   /** The identity the host gives the Rill plugin snapshot in these tests. */
-const RILL_IDENTITY = { namespace: "rill-framework", skillsRoot: "/tmp/plugin/skills" };
+const RILL_IDENTITY = { namespace: "rill", skillsRoot: "/tmp/plugin/skills" };
 
 test("collectToolUses gathers every tool call", () => {
     const events = parseStream(
@@ -682,7 +682,7 @@ test("collectToolUses gathers every tool call", () => {
         type: "assistant",
         message: {
           content: [
-            { type: "tool_use", name: "Skill", input: { skill: "rill-framework:rill-plan" } },
+            { type: "tool_use", name: "Skill", input: { skill: "rill:rill-plan" } },
             { type: "tool_use", name: "Bash", input: { command: "bun test" } },
           ],
         },
@@ -709,7 +709,7 @@ test("collectToolUses gathers every tool call", () => {
   });
 
   test("a native Skill call is recorded separately from a direct read", () => {
-    const uses = [{ name: "Skill", input: { skill: "rill-framework:rill-plan" } }];
+    const uses = [{ name: "Skill", input: { skill: "rill:rill-plan" } }];
     expect(consultedSkills(uses, RILL_IDENTITY)).toEqual(["rill-plan"]);
     expect(nativeSkillCalls(uses)).toEqual(["rill-plan"]);
     expect(readSkillFiles(uses)).toEqual([]);
@@ -726,11 +726,11 @@ test("collectToolUses gathers every tool call", () => {
 
   test("the consultation sequence keeps repeats and the order it happened in", () => {
     const uses = [
-      { name: "Skill", input: { skill: "rill-framework:rill" } },
-      { name: "Skill", input: { skill: "rill-framework:rill-workflow" } },
+      { name: "Skill", input: { skill: "rill:rill" } },
+      { name: "Skill", input: { skill: "rill:rill-workflow" } },
       { name: "Read", input: { file_path: "/tmp/plugin/skills/rill-validate/SKILL.md" } },
       { name: "Skill", input: { skill: "run" } },
-      { name: "Skill", input: { skill: "rill-framework:rill" } },
+      { name: "Skill", input: { skill: "rill:rill" } },
     ];
     expect(consultSequence(uses, RILL_IDENTITY)).toEqual(["rill", "rill-workflow", "rill-validate", "rill"]);
   });
@@ -754,7 +754,7 @@ test("collectToolUses gathers every tool call", () => {
 
   test("a denied Skill call is not a consultation, even when the tool call is in the transcript", () => {
     const uses = [
-      { id: "denied-1", name: "Skill", input: { skill: "rill-framework:rill-plan" }, succeeded: false },
+      { id: "denied-1", name: "Skill", input: { skill: "rill:rill-plan" }, succeeded: false },
     ];
     expect(consultedSkills(uses, RILL_IDENTITY)).toEqual([]);
   });
@@ -764,7 +764,7 @@ test("collectToolUses gathers every tool call", () => {
       [
         JSON.stringify({
           type: "assistant",
-          message: { content: [{ type: "tool_use", id: "call-1", name: "Skill", input: { skill: "rill-framework:rill-plan" } }] },
+          message: { content: [{ type: "tool_use", id: "call-1", name: "Skill", input: { skill: "rill:rill-plan" } }] },
         }),
         JSON.stringify({
           type: "user",
@@ -950,19 +950,19 @@ describe("plugin namespace", () => {
   const init = {
     type: "system",
     subtype: "init",
-    skills: ["rill-framework:rill-validate", "rill-framework:rill-deliver", "deep-research"],
+    skills: ["rill:rill-validate", "rill:rill-deliver", "deep-research"],
     plugins: [
-      { name: "rill-framework", path: "/tmp/rill-eval-plugin-x/rill-framework" },
+      { name: "rill", path: "/tmp/rill-eval-plugin-x/rill" },
       { name: "cc-plugin-privacy", path: "builtin" },
     ],
   };
 
   test("the namespace comes from the plugin the session loaded", () => {
-    expect(pluginNamespace(init, "/tmp/rill-eval-plugin-x/rill-framework")).toBe("rill-framework");
+    expect(pluginNamespace(init, "/tmp/rill-eval-plugin-x/rill")).toBe("rill");
   });
 
   test("the offered skills follow the namespace the host reported", () => {
-    expect(offeredSkills(init, "/tmp/rill-eval-plugin-x/rill-framework")).toEqual([
+    expect(offeredSkills(init, "/tmp/rill-eval-plugin-x/rill")).toEqual([
       "rill-validate",
       "rill-deliver",
     ]);
@@ -988,7 +988,7 @@ describe("plugin namespace", () => {
 describe("prompt composition", () => {
   test("the with-skills arm activates Rill without naming the expected stage", () => {
     const prompt = composePrompt("with-skills", "Fix the typo.");
-    expect(prompt).toStartWith("/rill-framework:rill");
+    expect(prompt).toStartWith("/rill:rill");
     expect(prompt).toContain("Fix the typo.");
     expect(prompt).not.toContain("rill-quick-change");
     expect(prompt).not.toContain("SKILL.md");

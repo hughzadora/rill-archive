@@ -4,14 +4,14 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import config from "./hooks.json";
+import config from "../plugins/rill/hooks/hooks.json";
 
 let root: string;
 let data: string;
 let scope: string;
 let other: string;
 let session: string;
-const handler = join(import.meta.dir, "rill-session.mjs");
+const handler = join(import.meta.dir, "../plugins/rill/hooks/rill-session.mjs");
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "rill-hook-"));
@@ -40,7 +40,7 @@ const start = (source: string, fields: Record<string, unknown> = {}) =>
   run("SessionStart", { source, ...fields });
 const command = (name: string, fields: Record<string, unknown> = {}) =>
   run("UserPromptExpansion", { expansion_type: "slash_command", command_source: "plugin", command_name: name, command_args: "", ...fields });
-const activate = () => command("rill-framework:rill");
+const activate = () => command("rill:rill");
 const stateFile = () => join(data, "sessions", `${session}.json`);
 
 function expectActive(result: ReturnType<typeof run>, event: string) {
@@ -56,16 +56,16 @@ describe("Claude Code Rill session hooks", () => {
     expect(start("resume")).toEqual({});
     expect(start("compact")).toEqual({});
     expect(start("fork")).toEqual({});
-    expect(command("rill-framework:rill", { command_source: "project" })).toEqual({});
-    expect(command("rill-framework:rill", { expansion_type: "other" })).toEqual({});
+    expect(command("rill:rill", { command_source: "project" })).toEqual({});
+    expect(command("rill:rill", { expansion_type: "other" })).toEqual({});
     expect(command("other:rill")).toEqual({});
-    expect(run("UserPromptSubmit", { prompt: "/rill-framework:rill" })).toEqual({});
+    expect(run("UserPromptSubmit", { prompt: "/rill:rill" })).toEqual({});
     expect(run("CwdChanged", { old_cwd: scope, new_cwd: other })).toEqual({});
     expect(existsSync(data)).toBe(false);
   });
 
   test("explicit activation and resume are idempotent and persist only state", () => {
-    expectActive(command("rill-framework:rill", { prompt: "never persist this" }), "UserPromptExpansion");
+    expectActive(command("rill:rill", { prompt: "never persist this" }), "UserPromptExpansion");
     expectActive(activate(), "UserPromptExpansion");
     expectActive(start("resume"), "SessionStart");
     expectActive(start("compact"), "SessionStart");
@@ -81,27 +81,27 @@ describe("Claude Code Rill session hooks", () => {
       command(name, { session_id: id, ...fields });
     const startFor = (id: string, source: string) => start(source, { session_id: id });
 
-    expect(commandFor("rill-framework:rill-opt-in", sessionA).systemMessage).toContain("saved");
+    expect(commandFor("rill:rill-opt-in", sessionA).systemMessage).toContain("saved");
     expectActive(startFor(sessionA, "startup"), "SessionStart");
     expectActive(startFor(sessionB, "startup"), "SessionStart");
-    expect(commandFor("rill-framework:rill-opt-in", sessionB, { command_args: "off" }).systemMessage).toContain("removed");
+    expect(commandFor("rill:rill-opt-in", sessionB, { command_args: "off" }).systemMessage).toContain("removed");
     const revokedSessionPrompt = run("UserPromptSubmit", { session_id: sessionA, prompt: "continue" });
     expect(revokedSessionPrompt.hookSpecificOutput.additionalContext).toContain("no longer active");
     expect(startFor(sessionA, "resume")).toEqual({});
-    expect(commandFor("rill-framework:rill-opt-in", sessionC).systemMessage).toContain("saved");
+    expect(commandFor("rill:rill-opt-in", sessionC).systemMessage).toContain("saved");
     const staleSessionPrompt = run("UserPromptSubmit", { session_id: sessionA, prompt: "continue" });
     expect(staleSessionPrompt).toEqual({});
     expect(startFor(sessionA, "resume")).toEqual({});
     expect(startFor(sessionB, "resume")).toEqual({});
     expectActive(startFor(sessionC, "startup"), "SessionStart");
-    expectActive(commandFor("rill-framework:rill", sessionA), "UserPromptExpansion");
+    expectActive(commandFor("rill:rill", sessionA), "UserPromptExpansion");
     expectActive(startFor(sessionA, "resume"), "SessionStart");
   });
 
   test("repeating opt-in for an authorized directory preserves active sessions", () => {
-    expect(command("rill-framework:rill-opt-in").systemMessage).toContain("saved");
+    expect(command("rill:rill-opt-in").systemMessage).toContain("saved");
     expectActive(start("startup"), "SessionStart");
-    expect(command("rill-framework:rill-opt-in").systemMessage).toContain("saved");
+    expect(command("rill:rill-opt-in").systemMessage).toContain("saved");
     expect(run("UserPromptSubmit", { prompt: "continue" })).toEqual({});
     expectActive(start("resume"), "SessionStart");
   });
@@ -136,11 +136,11 @@ describe("Claude Code Rill session hooks", () => {
   test("opt-in requires native authorization for the exact resolved directory", () => {
     const alias = join(root, "authorized alias");
     symlinkSync(scope, alias, "dir");
-    expect(command("rill-framework:rill-opt-in", { command_source: "project" })).toEqual({});
+    expect(command("rill:rill-opt-in", { command_source: "project" })).toEqual({});
     expect(start("startup")).toEqual({});
-    expect(command("rill-framework:rill-opt-in", { command_args: other }).systemMessage).toContain("no argument");
+    expect(command("rill:rill-opt-in", { command_args: other }).systemMessage).toContain("no argument");
     expect(start("startup")).toEqual({});
-    const accepted = command("rill-framework:rill-opt-in", { cwd: alias, command_args: "" });
+    const accepted = command("rill:rill-opt-in", { cwd: alias, command_args: "" });
     expect(accepted.systemMessage).toContain("saved");
     expect(accepted.hookSpecificOutput).toBeUndefined();
     expect(start("startup", { cwd: other })).toEqual({});
@@ -148,12 +148,12 @@ describe("Claude Code Rill session hooks", () => {
     expect(start("resume")).toEqual({});
     expectActive(start("startup", { cwd: alias }), "SessionStart");
     expectActive(start("compact"), "SessionStart");
-    expect(command("rill-framework:rill-stop").hookSpecificOutput.additionalContext).toContain("inactive");
+    expect(command("rill:rill-stop").hookSpecificOutput.additionalContext).toContain("inactive");
     expect(start("startup")).toEqual({});
     expect(start("resume")).toEqual({});
     const fresh = randomUUID();
     expectActive(start("startup", { session_id: fresh }), "SessionStart");
-    expect(command("rill-framework:rill-opt-in", { command_args: "off", session_id: fresh }).systemMessage).toContain("removed");
+    expect(command("rill:rill-opt-in", { command_args: "off", session_id: fresh }).systemMessage).toContain("removed");
     expect(start("resume", { session_id: fresh })).toEqual({});
     expect(start("startup", { session_id: randomUUID() })).toEqual({});
     expectActive(activate(), "UserPromptExpansion");
