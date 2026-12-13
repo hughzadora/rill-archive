@@ -34,10 +34,12 @@ export type PromotionInput = {
   mergeBase: string;
   /** Exact commit proposed as the merge's second parent. */
   mergeHead: string;
-  /** Contents of the release commit's subject, when one is in range. */
-  releaseCommitVersion: string | null;
-  /** Whether the declared acceptance evidence URL is reachable. */
-  acceptanceEvidenceReachable: boolean;
+  /** Version in the candidate's authoritative plugin manifest. */
+  candidateVersion: string;
+  /** Version named in the acceptance tag message. */
+  acceptanceVersion: string | null;
+  /** Previous formal release version, from the latest version tag. */
+  previousVersion: string | null;
   /** Required checks on the exact head SHA, keyed by check name. */
   requiredChecks: Readonly<Record<string, "success" | "failure" | "pending">>;
 };
@@ -62,6 +64,14 @@ function requiredChecksPassed(input: PromotionInput): boolean {
   return REQUIRED_CHECK_NAMES.every((name) => input.requiredChecks[name] === "success");
 }
 
+function isNewer(candidate: string, previous: string | null): boolean {
+  const parts = (value: string) => value.split(".").map((part) => BigInt(part));
+  if (!/^\d+\.\d+\.\d+$/.test(candidate) || (previous !== null && !/^\d+\.\d+\.\d+$/.test(previous))) return false;
+  const [a, b, c] = parts(candidate);
+  const key = (x: bigint, y: bigint, z: bigint) => x * 1000000000000n * 1000000000000n + y * 1000000000000n + z;
+  return previous === null || key(a, b, c) > key(...(parts(previous) as [bigint, bigint, bigint]));
+}
+
 export function decidePromotion(input: PromotionInput): PromotionDecision {
   if (input.baseRef !== "refs/heads/main") return refuse("promotion requires base refs/heads/main");
   if (input.headRef !== "refs/heads/test") return refuse("promotion requires head refs/heads/test");
@@ -84,6 +94,11 @@ export function decidePromotion(input: PromotionInput): PromotionDecision {
   }
   if (input.mergeHead !== input.headSha) return refuse("merge does not carry the accepted head commit");
   if (input.mainTree === input.headTree) return refuse("main and test already have the same tree");
-  if (input.releaseCommitVersion === null) return refuse("no release commit is present in the accepted tree");
-  return { allow: true, reason: `accepted ${input.headSha} is promoted from test` };
+  if (!isNewer(input.candidateVersion, input.previousVersion)) {
+    return refuse("candidate version is not newer than the previous formal release");
+  }
+  if (input.acceptanceVersion !== input.candidateVersion) {
+    return refuse("acceptance record does not name the candidate version");
+  }
+  return { allow: true, reason: `accepted ${input.headSha} version ${input.candidateVersion} is promoted from test` };
 }
