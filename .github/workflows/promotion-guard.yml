@@ -6,6 +6,10 @@ name: promotion-guard
 # tag created after independent review, tree identity, and the merged commit
 # shape. It never writes to git and never creates an acceptance tag.
 #
+# The record's `Evidence:` must be a single http(s) URL: the guard fetches it
+# unauthenticated, and an immutable record with prose or a second URL can never
+# be corrected.
+#
 # The record's identity is the commit it targets, not the tag's name. Tags are
 # immutable, so a record that was created with the wrong target cannot be
 # renamed or moved; a corrected record must carry a distinct name (a `-rN`
@@ -94,6 +98,12 @@ jobs:
           ACCEPTANCE_VERSION=$(jq -r .version <<<"${SELECTION_JSON}")
           EVIDENCE=$(jq -r .evidence <<<"${SELECTION_JSON}")
           echo "::notice::acceptance record ${ACCEPTANCE_TAG} targets ${ACCEPTANCE_COMMIT}"
+          # The record is immutable once pushed, so refuse a malformed Evidence
+          # line here instead of letting curl fail on prose or a second URL.
+          if ! [[ "${EVIDENCE}" =~ ^https?://[^[:space:]]+$ ]]; then
+            echo "::error::acceptance record evidence must be a single http(s) URL"
+            exit 1
+          fi
           EVIDENCE_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "${EVIDENCE}" || true)
           export ACCEPTANCE_COMMIT ACCEPTANCE_TREE EVIDENCE
           export ACCEPTANCE_EVIDENCE_REACHABLE=false

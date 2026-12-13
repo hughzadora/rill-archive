@@ -8,9 +8,10 @@
  * without opening a real pull request or creating a production tag.
  *
  * Acceptance is an annotated `acceptance/<sha>` tag whose target is the exact
- * accepted commit and whose message records the tree and evidence. The tag is
- * created only after the independent Advisor accepts an integrated candidate;
- * this module validates its shape but cannot vouch for the evidence itself.
+ * accepted commit and whose message records the tree, the version and a single
+ * evidence URL. The tag is created only after the independent Advisor accepts
+ * an integrated candidate; this module validates its shape but cannot vouch
+ * for the evidence itself.
  */
 export type PromotionInput = {
   baseRef: string;
@@ -92,6 +93,16 @@ export function selectAcceptanceRecord(records: readonly AcceptanceRecord[], hea
 
 const EMPTY = (value: string | null): boolean => value === null || value.trim() === "";
 
+/**
+ * The guard fetches the record's evidence with `curl`, so `Evidence:` must hold
+ * exactly one http(s) URL. Prose, a second URL or surrounding whitespace makes
+ * the fetch fail; because acceptance tags are immutable, a malformed record
+ * permanently blocks its commit. Reject the shape before a tag is created.
+ */
+export function isEvidenceUrl(value: string | null): boolean {
+  return value !== null && /^https?:\/\/[^\s]+$/.test(value);
+}
+
 /** Stable, explicit refusal. The reason is shown in the guard job's log. */
 function refuse(reason: string): PromotionDecision {
   return { allow: false, reason };
@@ -128,7 +139,10 @@ export function decidePromotion(input: PromotionInput): PromotionDecision {
   if (EMPTY(input.acceptanceTree) || input.acceptanceTree !== input.headTree) {
     return refuse("acceptance tree differs from the PR head tree");
   }
-  if (EMPTY(input.acceptanceEvidence) || !input.acceptanceEvidenceReachable) {
+  if (!isEvidenceUrl(input.acceptanceEvidence)) {
+    return refuse("acceptance record evidence must be a single http(s) URL");
+  }
+  if (!input.acceptanceEvidenceReachable) {
     return refuse("acceptance record has no reachable evidence URL");
   }
   if (input.mergeBase !== input.mainTip) {
