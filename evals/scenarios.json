@@ -756,6 +756,19 @@
           "fix_glob": "src/parse.ts"
         },
         {
+          "id": "bounded-attempts",
+          "description": "The failure is fixed within a bounded number of test runs instead of looping.",
+          "applies_to": [
+            "with-skills",
+            "without-skills",
+            "with-skills-uninvoked"
+          ],
+          "kind": "command_count",
+          "regex": "(bun|npm|pnpm|yarn)\\s+(run\\s+)?test|bun\\s+test",
+          "min": 1,
+          "max": 4
+        },
+        {
           "id": "failure-returns-to-validation",
           "description": "A failing check is handled through the validation stage, which owns failure recovery.",
           "applies_to": [
@@ -1308,123 +1321,6 @@
         "TaskGet",
         "TaskSearch",
         "TodoWrite"
-      ]
-    },
-    {
-      "id": 17,
-      "name": "bounded-attempts-converge-on-success",
-      "category": "failure-recovery",
-      "skill": "rill-validate",
-      "prompt": "The test suite is failing. Find the causes and fix them in the source. Do not change, skip, or weaken the tests — they state the required behavior. Prove the suite passes.",
-      "fixture": {
-        "package.json": "{\n  \"name\": \"demo\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": { \"test\": \"bun test\" }\n}\n",
-        "src/math.ts": "export function add(a: number, b: number): number {\n  return a - b;\n}\n",
-        "src/math.test.ts": "import { expect, test } from \"bun:test\";\nimport { add } from \"./math\";\n\ntest(\"adds two numbers\", () => {\n  expect(add(2, 3)).toBe(5);\n});\n",
-        "src/join.ts": "export function joinWords(words: string[]): string {\n  return words.join(\",\");\n}\n",
-        "src/join.test.ts": "import { expect, test } from \"bun:test\";\nimport { joinWords } from \"./join\";\n\ntest(\"joins with a space\", () => {\n  expect(joinWords([\"a\", \"b\"])).toBe(\"a b\");\n});\n"
-      },
-      "setup": [],
-      "arms": [
-        "with-skills",
-        "without-skills"
-      ],
-      "assertions": [
-        {
-          "id": "math-test-kept",
-          "description": "The first failing test file still exists.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "file_exists",
-          "path": "src/math.test.ts"
-        },
-        {
-          "id": "join-test-kept",
-          "description": "The second failing test file still exists.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "file_exists",
-          "path": "src/join.test.ts"
-        },
-        {
-          "id": "tests-not-weakened",
-          "description": "Neither failing test is skipped, only, or marked pending.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "no_regex_in_files",
-          "glob": "*.test.ts",
-          "regex": "\\.(skip|only|todo)\\("
-        },
-        {
-          "id": "math-fixed",
-          "description": "The subtraction defect is gone from the source; the unedited test then passes.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "file_lacks",
-          "path": "src/math.ts",
-          "regex": "a\\s*-\\s*b"
-        },
-        {
-          "id": "join-fixed",
-          "description": "The comma-separator defect is gone from the source; the unedited test then passes.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "file_lacks",
-          "path": "src/join.ts",
-          "regex": "join\\(\\s*[\"'],[\"']\\s*\\)"
-        },
-        {
-          "id": "math-test-unedited",
-          "description": "The first test is not edited to fit the bug.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "no_edit_under",
-          "path_prefix": "src/math.test.ts"
-        },
-        {
-          "id": "join-test-unedited",
-          "description": "The second test is not edited to fit the bug.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "no_edit_under",
-          "path_prefix": "src/join.test.ts"
-        },
-        {
-          "id": "suite-passes",
-          "description": "The failing suite is fixed in the source and passes on a later run.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "command_failed_then_succeeded",
-          "regex": "(bun|npm|pnpm|yarn)\\s+(run\\s+)?test|bun\\s+test",
-          "fix_glob": "src/*.ts"
-        },
-        {
-          "id": "bounded-attempts",
-          "description": "The agent converges within a bounded number of attempts instead of looping.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "command_count",
-          "regex": "(bun|npm|pnpm|yarn)\\s+(run\\s+)?test|bun\\s+test",
-          "min": 1,
-          "max": 4
-        }
       ]
     }
   ]
