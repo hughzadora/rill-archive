@@ -4,7 +4,7 @@
     "name": "Rill",
     "tagline": "Agent engineering workflow shaped by Owner preferences.",
     "description": "Rill is a selected-session engineering workflow for agents, shaped by the Owner's preferences and executed with the independently installed pstack. It favors local verification, autonomous delivery, and letting code do the talking.",
-    "repository": "hughzadora/rill-framework",
+    "repository": "hughzadora/rill",
     "badges": [
       {
         "kind": "version"
@@ -31,9 +31,9 @@
   },
   "commands": {
     "install": [
-      "claude plugin marketplace add hughzadora/rill-framework",
+      "claude plugin marketplace add hughzadora/rill",
       "claude plugin install rill@rill",
-      "omp plugin marketplace add hughzadora/rill-framework",
+      "omp plugin marketplace add hughzadora/rill",
       "omp plugin install rill@rill"
     ],
     "check": [

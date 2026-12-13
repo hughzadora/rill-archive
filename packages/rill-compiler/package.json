@@ -3,7 +3,7 @@
   "version": "0.6.0",
   "description": "Contract-driven project compiler: validated inputs in, deterministic README/manual and derived artifacts out.",
   "license": "MIT",
-  "repository": "https://github.com/hughzadora/rill-framework",
+  "repository": "https://github.com/hughzadora/rill",
   "type": "module",
   "bin": {
     "rill-compiler": "./bin/rill-compiler.ts",

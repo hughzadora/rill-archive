@@ -1,4 +1,4 @@
-# Release the Framework's single unified version.
+# Release Rill's single unified version.
 #
 # Runs on a push to `main`, and can be dispatched by hand to finish an
 # interrupted release. It never runs on pull-request code, so untrusted PR code
@@ -221,6 +221,6 @@ jobs:
           NOTES=$(jq -r .notes plan.json)
           gh release create "$TAG" \
             --verify-tag \
-            --title "Rill Framework $TAG" \
+            --title "Rill $TAG" \
             --notes "$NOTES" \
             dist/*.tgz dist/SHA256SUMS dist/provenance.json
