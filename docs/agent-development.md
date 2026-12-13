@@ -24,6 +24,14 @@ The approved architecture separates Core, Capabilities, Host Adapters, Tooling, 
 4. If a product or architecture choice remains unresolved, ask through the native `AskUserQuestion` UI. Routine technical choices are the Agent's responsibility.
 5. Keep a change within the current issue. If new work is required and not covered by an approved issue, create a separate linked issue and branch instead of silently widening scope.
 
+## Atomic patches and debugging
+
+Keep commits small and independently verifiable. Include only definitions used by the current patch; introduce an abstraction when real callers need it, not speculatively for later phases. Each commit should leave a buildable, testable tree so regressions can be located with `git bisect`. Keep the failure input, command, and exact SHA reproducible; reduce failures to a minimal case and verify the fix against it. Prefer a deterministic command suitable for `git bisect run` when debugging a regression across history.
+
+Write concise commit messages with only `Why:` and `How:`. State the reason and implementation approach; omit long file lists and step-by-step change narration.
+
+When parallel worktrees finish, inspect `git worktree list` and remove task-owned stale or expired worktrees promptly. Check for uncommitted work and confirm ownership before removing one.
+
 ## Branch, implementation, and integration
 
 - Create a focused branch from the latest `origin/test` for each issue or approved unit of work.

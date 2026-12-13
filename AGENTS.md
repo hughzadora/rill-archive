@@ -38,6 +38,14 @@ A phase or child issue is an implementation and integration unit, not an Archite
 
 Use the local `/advisor` for independent review of ordinary changes and bounded defects. Fix material correctness, security, privacy, reliability, violations of approved target contracts, release/recovery, or required-gate defects. Record or defer low-impact findings; do not create an endless repair loop or escalate every small issue to ChatGPT.
 
+## Atomic patches and debugging
+
+Keep each commit a small, independently understandable patch that advances the approved target design. A commit should contain only code, tests, configuration, or documentation used by that patch; do not introduce unused abstractions, speculative interfaces, or definitions for later work. Order dependent patches so each step builds and its relevant checks pass. Write commit messages as a concise `Why:` and `How:` pair; omit file-by-file narration and incidental detail.
+
+Debug from a reproducible failure. Preserve the failing command, exact input and candidate SHA; reduce the case until the failing condition is isolated, and verify the fix against that same case. Structure a multi-commit change so `git bisect` can locate the first bad patch; avoid commits that leave the tree knowingly broken. For a regression across a history, use a deterministic check suitable for `git bisect run` when practical.
+
+After concurrent work completes, inspect `git worktree list` and remove task-owned worktrees that are expired, obsolete, failed, or no longer needed. Confirm the branch and worktree ownership before removal; never remove a worktree containing uncommitted or unrelated changes.
+
 ## Safety and Git
 
 Preserve security, privacy, release integrity, branch protections, required checks, and unrelated work as required outcomes. Rebuild internal implementations freely within the approved target architecture; do not treat current scripts, checks, interfaces, workflow layout, or module boundaries as immutable. If a check encodes a superseded design, replace or remove it while keeping the necessary security, release, and acceptance guarantees effective. Never force-push a shared branch, reset or delete a protected branch, discard unknown changes, bypass a required check, or merge development work directly into `main`. Do not publish, release, deploy, or contact external parties unless the Owner has authorized that specific action.
