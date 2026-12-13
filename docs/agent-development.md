@@ -28,7 +28,16 @@ The approved architecture separates Core, Capabilities, Host Adapters, Tooling, 
 
 Keep commits small and independently verifiable. Include only definitions used by the current patch; introduce an abstraction when real callers need it, not speculatively for later phases. Each commit should leave a buildable, testable tree so regressions can be located with `git bisect`. Keep the failure input, command, and exact SHA reproducible; reduce failures to a minimal case and verify the fix against it. Prefer a deterministic command suitable for `git bisect run` when debugging a regression across history.
 
-Use a concise Conventional Commits header accepted by commitlint, such as `type(scope): subject`. Put concise `Why:` and `How:` context in the description/body, not in the header. Avoid long file lists and step-by-step narration.
+Use a concise Conventional Commits header accepted by commitlint, such as `type(scope): subject`. Put concise `Why:` and `How:` context in the description/body, not in the header. Avoid long file lists and step-by-step narration. For example:
+
+```text
+ docs(agent): align commit guidance with commitlint
+
+ Why: standardize commit headers.
+
+ How: put reasoning in the commit body.
+```
+
 
 When parallel worktrees finish, inspect `git worktree list` and remove task-owned stale or expired worktrees promptly. Check for uncommitted work and confirm ownership before removing one.
 
