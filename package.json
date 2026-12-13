@@ -9,13 +9,19 @@
     "check:contracts": "bun scripts/contracts.ts --check",
     "check:rules": "bun scripts/rules.ts --check",
     "check:rules:fixtures": "bun scripts/rules.ts --check --fixtures",
+    "commitlint": "commitlint",
+    "lefthook": "lefthook",
+    "hooks:install": "bun scripts/install-hooks.ts",
     "release:plan": "bun scripts/release/index.ts plan",
     "release:verify": "bun scripts/release/package.ts verify",
     "release:build": "bun scripts/release/package.ts build",
     "test": "bun test"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@stryker-mutator/core": "10.1.1",
+    "lefthook": "2.3.2",
     "ajv": "8.20.0",
     "fast-check": "4.11.0"
   },

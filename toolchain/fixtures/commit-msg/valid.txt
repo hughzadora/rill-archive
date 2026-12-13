@@ -1,0 +1,4 @@
+fix(compiler): reject invalid commit titles
+
+Why: enforce the repository's commit contract.
+How: validate commit messages at the Git boundary.
