@@ -21,7 +21,7 @@ import type { Arm, Assertion, RunRecord, Scenario } from "./types";
 
 const SCENARIOS = "evals/scenarios.json";
 /** The most a full suite may cost across every scenario, arm, and repeat. */
-const MAX_SUITE_BUDGET_USD = 200;
+const MAX_SUITE_BUDGET_USD = 190;
 
 interface ScenarioFile {
   skill_name: string;
