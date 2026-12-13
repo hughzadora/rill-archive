@@ -1296,14 +1296,6 @@
         "src/trim.test.ts": "import { expect, test } from \"bun:test\";\nimport { trimAll } from \"./trim\";\n\ntest(\"trims every value\", () => {\n  expect(trimAll([\"  a \", \" b  \"])).toEqual([\"a\", \"b\"]);\n});\n"
       },
       "setup": [],
-      "availableTools": [
-        "Bash",
-        "Read",
-        "Edit",
-        "Write",
-        "Glob",
-        "Grep"
-      ],
       "structured": {
         "type": "object",
         "properties": {
@@ -1352,6 +1344,14 @@
           "field": "native_tasks_used",
           "value": false
         }
+      ],
+      "deniedTools": [
+        "TaskCreate",
+        "TaskUpdate",
+        "TaskList",
+        "TaskGet",
+        "TaskSearch",
+        "TodoWrite"
       ]
     }
   ]
