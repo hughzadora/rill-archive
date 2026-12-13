@@ -5,6 +5,13 @@ name: promotion-guard
 # ruleset. It verifies the exact same-repository `test` head, the acceptance
 # tag created after independent review, tree identity, and the merged commit
 # shape. It never writes to git and never creates an acceptance tag.
+#
+# The record's identity is the commit it targets, not the tag's name. Tags are
+# immutable, so a record that was created with the wrong target cannot be
+# renamed or moved; a corrected record must carry a distinct name (a `-rN`
+# suffix). The guard therefore searches `acceptance/*` for a record whose
+# target is exactly the PR head and whose message is well formed, and ignores
+# every other record.
 
 on:
   pull_request:
@@ -52,27 +59,44 @@ jobs:
           MAIN_TREE=$(git rev-parse 'refs/remotes/origin/main^{tree}')
           MERGE_BASE=$(git rev-parse refs/remotes/origin/main)
           export MERGE_BASE
-          ACCEPTANCE_TAG="acceptance/${PR_HEAD_SHA}"
-          if ! git fetch --no-tags origin "refs/tags/${ACCEPTANCE_TAG}:refs/tags/${ACCEPTANCE_TAG}" 2>/dev/null; then
-            echo "::error::missing acceptance tag ${ACCEPTANCE_TAG}"
+          ACCEPTANCE_TAG=""
+          # Tags are immutable, so the name is not the identity: a corrected
+          # record for the same commit may be named acceptance/<sha>-r2. Report
+          # every record to the selector, which picks the annotated one whose
+          # target is exactly the PR head and refuses ambiguity.
+          RECORDS_JSON="[]"
+          for candidate in $(git tag -l 'acceptance/*'); do
+            object=$(git rev-parse "${candidate}")
+            object_type=$(git cat-file -t "${object}")
+            commit=$(git rev-parse "${candidate}^{commit}")
+            message=$(git tag -l --format='%(contents)' "${candidate}")
+            RECORDS_JSON=$(jq -c --arg name "${candidate}" --arg objectType "${object_type}" \
+              --arg commit "${commit}" --arg message "${message}" \
+              '. + [{name: $name, objectType: $objectType, commit: $commit, message: $message}]' <<<"${RECORDS_JSON}")
+          done
+          export RECORDS_JSON
+          SELECTION_JSON=$(bun -e '
+            import { selectAcceptanceRecord } from "./scripts/release/promotion.ts";
+            const records = JSON.parse(process.env.RECORDS_JSON ?? "[]");
+            console.log(JSON.stringify(selectAcceptanceRecord(records, process.env.PR_HEAD_SHA)));
+          ')
+          echo "${SELECTION_JSON}"
+          if [ "$(jq -r .ok <<<"${SELECTION_JSON}")" != "true" ]; then
+            echo "::error::$(jq -r .reason <<<"${SELECTION_JSON}")"
             exit 1
           fi
-          ACCEPTANCE_OBJECT=$(git rev-parse "${ACCEPTANCE_TAG}")
-          if [ "$(git cat-file -t "${ACCEPTANCE_OBJECT}")" != "tag" ]; then
-            echo "::error::acceptance record is not an annotated tag"
-            exit 1
-          fi
-          ACCEPTANCE_COMMIT=$(git rev-parse "${ACCEPTANCE_TAG}^{commit}")
-          MESSAGE=$(git tag -l --format='%(contents)' "${ACCEPTANCE_TAG}")
-          ACCEPTANCE_TREE=$(printf '%s\n' "${MESSAGE}" | sed -n 's/^Tree: //p' | tail -n 1)
-          EVIDENCE=$(printf '%s\n' "${MESSAGE}" | sed -n 's/^Evidence: //p' | tail -n 1)
+          ACCEPTANCE_TAG=$(jq -r .name <<<"${SELECTION_JSON}")
+          ACCEPTANCE_COMMIT="${PR_HEAD_SHA}"
+          ACCEPTANCE_TREE=$(jq -r .tree <<<"${SELECTION_JSON}")
+          ACCEPTANCE_VERSION=$(jq -r .version <<<"${SELECTION_JSON}")
+          EVIDENCE=$(jq -r .evidence <<<"${SELECTION_JSON}")
+          echo "::notice::acceptance record ${ACCEPTANCE_TAG} targets ${ACCEPTANCE_COMMIT}"
           EVIDENCE_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "${EVIDENCE}" || true)
           export ACCEPTANCE_COMMIT ACCEPTANCE_TREE EVIDENCE
           export ACCEPTANCE_EVIDENCE_REACHABLE=false
           if [ "${EVIDENCE_STATUS}" = "200" ]; then
             export ACCEPTANCE_EVIDENCE_REACHABLE=true
           fi
-          ACCEPTANCE_VERSION=$(printf '%s\n' "${MESSAGE}" | sed -n 's/^Version: //p' | tail -n 1)
           PREVIOUS_VERSION=$(git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --abbrev=0 refs/remotes/origin/main 2>/dev/null || true)
           PREVIOUS_VERSION="${PREVIOUS_VERSION#v}"
           CANDIDATE_VERSION=$(jq -er '.version | strings' plugin.json)
