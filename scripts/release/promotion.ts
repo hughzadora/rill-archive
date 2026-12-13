@@ -38,8 +38,8 @@ export type PromotionInput = {
   releaseCommitVersion: string | null;
   /** Whether the declared acceptance evidence URL is reachable. */
   acceptanceEvidenceReachable: boolean;
-  /** Whether the required checks are green on the exact head SHA. */
-  checksPassed: boolean;
+  /** Required checks on the exact head SHA, keyed by check name. */
+  requiredChecks: Readonly<Record<string, "success" | "failure" | "pending">>;
 };
 
 export type PromotionDecision =
@@ -53,6 +53,15 @@ function refuse(reason: string): PromotionDecision {
   return { allow: false, reason };
 }
 
+const REQUIRED_CHECK_NAMES = ["verify", "analyze (javascript-typescript)"] as const;
+
+function requiredChecksPassed(input: PromotionInput): boolean {
+  // A branch tip can carry both push and pull-request runs for the same check
+  // name. One successful run of each required check is enough; a failed run
+  // does not erase a later successful run, but no evidence does.
+  return REQUIRED_CHECK_NAMES.every((name) => input.requiredChecks[name] === "success");
+}
+
 export function decidePromotion(input: PromotionInput): PromotionDecision {
   if (input.baseRef !== "refs/heads/main") return refuse("promotion requires base refs/heads/main");
   if (input.headRef !== "refs/heads/test") return refuse("promotion requires head refs/heads/test");
@@ -60,7 +69,7 @@ export function decidePromotion(input: PromotionInput): PromotionDecision {
     return refuse("promotion requires the same repository, not a fork");
   }
   if (!/^[a-f0-9]{40}$/.test(input.headSha)) return refuse("head SHA is not a full commit id");
-  if (!input.checksPassed) return refuse("required checks are not green on the exact head SHA");
+  if (!requiredChecksPassed(input)) return refuse("required checks are not green on the exact head SHA");
   if (EMPTY(input.acceptanceCommit) || input.acceptanceCommit !== input.headSha) {
     return refuse("acceptance tag does not target the exact PR head");
   }
