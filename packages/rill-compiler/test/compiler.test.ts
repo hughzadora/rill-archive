@@ -122,6 +122,7 @@ test("does not suppress install commands mentioned only in comments or non-shell
 
 test.each([
   "<!-- ```sh\nbun install\n``` -->",
+  "<!--\n```sh\nbun install\n```\n-->",
   "````text\n```sh\nbun install\n```\n````",
 ])("does not suppress install commands in comments or nested fences: %s", (prose) => {
   const project = input();

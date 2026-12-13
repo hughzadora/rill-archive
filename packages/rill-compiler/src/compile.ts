@@ -13,11 +13,42 @@ const SECTION_TITLES = [
   "License",
 ] as const;
 
+/**
+ * Drop HTML comment spans so a fenced block hidden in a comment is not read
+ * as visible prose. A linear scan keeps this cheap on hostile input; a lazy
+ * regular expression over repeated `<!--` is quadratic.
+ */
+function withoutComments(markdown: string): string[] {
+  const lines: string[] = [];
+  let inComment = false;
+  for (const line of markdown.split("\n")) {
+    let visible = "";
+    let index = 0;
+    while (index < line.length) {
+      if (inComment) {
+        const end = line.indexOf("-->", index);
+        if (end === -1) break;
+        inComment = false;
+        index = end + 3;
+        continue;
+      }
+      const start = line.indexOf("<!--", index);
+      if (start === -1) {
+        visible += line.slice(index);
+        break;
+      }
+      visible += line.slice(index, start);
+      inComment = true;
+      index = start + 4;
+    }
+    lines.push(visible);
+  }
+  return lines;
+}
+
 function hasInstallCommandBlock(markdown: string, commands: string[]): boolean {
-  // Comments and nested fences must not count as a visible install block.
-  const visible = markdown.replace(new RegExp("<!--[\\s\\S]*?-->", "g"), "");
   let fence: { marker: string; length: number; shell: boolean; lines: string[] } | undefined;
-  for (const line of visible.split("\n")) {
+  for (const line of withoutComments(markdown)) {
     const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (fence) {
       const closing = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line);
