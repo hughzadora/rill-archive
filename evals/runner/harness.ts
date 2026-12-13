@@ -1250,9 +1250,12 @@ export function isolatedInvocation(
       : ["--strict-mcp-config", "--mcp-config", options.mcpConfig]),
     // Headless sessions have nobody to answer a permission prompt, so an
     // unlisted tool is denied rather than queued. The harness pre-approves the
-    // report tool and Bash: every command assertion reads a command the agent
-    // ran, so a session that cannot run one cannot exercise the scenario at
-    // all. The sandbox, not the permission prompt, is what bounds Bash.
+    // report tool, Bash, and Read: every command assertion reads a command the
+    // agent ran, and Rill's skills tell the agent to read its own reference
+    // documents (the Owner Policy, the verification tiers), so a session that
+    // cannot read cannot exercise the routing it is meant to measure. The
+    // sandbox bounds both: Bash runs inside the boundary, and Read reaches only
+    // the read-only plugin snapshot and the sandbox.
     // The CLI's option is variadic, so each tool is its own argument: a
     // comma-joined string would be one tool name to any parser that does not
     // split on commas, and that is not documented either way.
@@ -1368,7 +1371,7 @@ export async function runSession(options: SessionOptions): Promise<SessionOutcom
         timeoutMs: options.timeoutMs,
         maxBudgetUsd: options.maxBudgetUsd,
         mcpConfig: report.configPath,
-        allowedTools: [REPORT_TOOL_NAME, "Bash", ...(options.tools ?? [])],
+        allowedTools: [REPORT_TOOL_NAME, "Bash", "Read", ...(options.tools ?? [])],
       },
       {
         sandbox,

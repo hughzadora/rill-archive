@@ -111,6 +111,10 @@ explicit allowlist of non-secret variables, and
 push or publish with. The harness pre-approves the report tool and `Bash` for
 every scenario, plus any tool a scenario lists in its own `tools` array (for
 example the host's task tools, when a scenario measures native task execution).
+It also pre-approves `Read`: Rill's skills tell the agent to read its own
+reference documents (the Owner Policy, the verification tiers), so a session
+that could not read would be unable to exercise the routing the suite measures
+— and the read-only plugin snapshot and the sandbox are what bound it.
 A headless session has nobody to answer a permission prompt,
 so an unlisted tool is denied rather than queued, and every command assertion
 reads a command the agent ran — a session that cannot run one cannot exercise
