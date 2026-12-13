@@ -884,8 +884,15 @@ export function shellWords(command: string): string[] {
       quote = char;
       continue;
     }
-    if (/\s/.test(char) || ";&|()<>`".includes(char)) {
+    if (/\s/.test(char)) {
       flush();
+      continue;
+    }
+    if (";&|()<>`".includes(char)) {
+      // An operator separates commands; keep it as its own word so a caller
+      // that reads a command's arguments can stop at the next command.
+      flush();
+      words.push(char);
       continue;
     }
     current += char;

@@ -787,6 +787,14 @@ test("collectToolUses gathers every tool call", () => {
       { name: "Bash", input: { command: "cat /tmp/plugin/skills/*/SKILL.md" } },
     ];
     expect(consultedSkills(pattern, RILL_IDENTITY)).toEqual([]);
+    // A reader in one command does not lend its reading to the next one.
+    const later = [
+      {
+        name: "Bash",
+        input: { command: "cat notes.txt; rg -l TODO /tmp/plugin/skills/rill-plan/SKILL.md" },
+      },
+    ];
+    expect(consultedSkills(later, RILL_IDENTITY)).toEqual([]);
   });
 
   test("reading a skill file counts as consulting it, but not as a native call", () => {
