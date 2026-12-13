@@ -187,9 +187,12 @@ describe("plan — recovering a half-finished release", () => {
     expect(result).toMatchObject({ action: "release-assets-only", version: "0.1.1" });
   });
 
-  test("a committed version with its release commit in range and no tag is tagged at that commit", () => {
-    // The bump commit landed but the run died before tagging; HEAD is a later
-    // commit. The tag must go on the release commit, not the newer HEAD.
+  test("a committed version with its release commit in range and no tag is tagged at the promoted head", () => {
+    // The bump landed but the run died before tagging; HEAD is the promotion
+    // commit that carries the accepted tree. The tag must go on HEAD, not on
+    // the bump commit: that ancestor predates later accepted commits and its
+    // workflow tree differs from the default branch, so a tag there would
+    // publish the wrong tree and be refused for lacking workflow permission.
     const result = plan(
       input({
         canonicalVersion: "0.1.1",
@@ -199,7 +202,7 @@ describe("plan — recovering a half-finished release", () => {
         tagExists: () => false,
       }),
     );
-    expect(result).toMatchObject({ action: "tag-and-release", version: "0.1.1", commit: "release-sha" });
+    expect(result).toMatchObject({ action: "tag-and-release", version: "0.1.1", commit: "head-sha" });
   });
 
   test("a committed version with no release commit anywhere is refused", () => {
@@ -230,9 +233,11 @@ describe("plan — a release delivered by pull request", () => {
     expect("commit" in result).toBe(false);
   });
 
-  test("the merged version commit is tagged at itself, not at the merge or a later commit", () => {
-    // After the merge, HEAD's subject is the merge commit but the release
-    // commit is an ancestor; the tag belongs on the release commit.
+  test("the merged version commit is tagged at the promoted head, not at the bump commit", () => {
+    // After the merge, HEAD is the promotion commit and the release commit is
+    // an ancestor. The tag belongs on HEAD — the accepted tree — because the
+    // ancestor's tree predates it and its workflow tree differs from the
+    // default branch, which a tag push would be refused for.
     const result = plan(
       input({
         canonicalVersion: "0.1.1",
@@ -246,7 +251,7 @@ describe("plan — a release delivered by pull request", () => {
         ],
       }),
     );
-    expect(result).toMatchObject({ action: "tag-and-release", version: "0.1.1", commit: "release-sha" });
+    expect(result).toMatchObject({ action: "tag-and-release", version: "0.1.1", commit: "head-sha" });
   });
 
   test("a tagged but unpublished merge is published before a newer version is allocated", () => {
