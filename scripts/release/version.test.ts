@@ -62,6 +62,8 @@ describe("isBreaking", () => {
   test("detects the subject bang marker", () => {
     expect(isBreaking(c("feat!: drop node 18"))).toBe(true);
     expect(isBreaking(c("fix(compiler)!: change schema shape"))).toBe(true);
+    // The bang may precede the scope too; it must not read as routine.
+    expect(isBreaking(c("feat!(plugin): rename"))).toBe(true);
   });
 
   test("detects a BREAKING CHANGE footer in the body", () => {
