@@ -1,11 +1,12 @@
 # Release Rill's single unified version.
 #
-# Runs on a push to `main`, and can be dispatched by hand to finish an
-# interrupted release. It never runs on pull-request code, so untrusted PR code
-# never executes here; the release automation's own version pull request is the
-# exception, and it contains only manifest and generated-file changes. Normal
-# compilation, tests, and checks run locally; this workflow is the one approved
-# hosted exception, and it publishes.
+# Runs on a push to `main`, and can be dispatched by hand: on `main` to finish
+# an interrupted release, on `test` to allocate the program's one version.
+# It never runs on pull-request code, so untrusted PR code never executes here.
+# The version pull request the automation opens carries only manifest and
+# generated-file changes, and merging it starts nothing. Normal compilation,
+# tests, and checks run locally; this workflow is the one approved hosted
+# exception, and it publishes.
 #
 # An allocated version is delivered in two runs, because the repository's own
 # ruleset refuses pushes to the default branch from any actor:
@@ -90,24 +91,22 @@ jobs:
       - name: Decide whether this run may allocate a version
         id: allocate
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF: ${{ github.ref }}
-          ALLOCATE: ${{ inputs.allocate }}
+          RILL_EVENT_NAME: ${{ github.event_name }}
+          RILL_REF: ${{ github.ref }}
+          RILL_ALLOCATE: ${{ inputs.allocate }}
         run: |
           set -euo pipefail
-          # One version is allocated for the whole program, by hand, on `test`.
-          # A push to `main` publishes a tree that was already accepted and
-          # never allocates. A dispatch on `test` allocates only when the
-          # operator asked for it, so a stray dispatch cannot spend a version.
-          if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${REF}" = "refs/heads/test" ]; then
-            if [ "${ALLOCATE}" != "true" ]; then
-              echo "::error::a dispatch on test allocates a version only with allocate=true"
-              exit 1
-            fi
-            echo "allowed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "allowed=false" >> "$GITHUB_OUTPUT"
+          # The decision lives in scripts/release/trigger.ts, where it is tested
+          # without a repository or a workflow run. One version is allocated for
+          # the whole program, by hand, on `test`. A push to `main` publishes a
+          # tree that was already accepted and never allocates. A refused run
+          # fails here rather than declining quietly, so a green run always
+          # means what it says.
+          if ! ALLOWED=$(bun scripts/release/trigger.ts); then
+            echo "::error::this release run may not allocate a version"
+            exit 1
           fi
+          echo "allowed=${ALLOWED}" >> "$GITHUB_OUTPUT"
 
       - name: Plan the release
         id: plan
