@@ -13,6 +13,71 @@ const SECTION_TITLES = [
   "License",
 ] as const;
 
+/**
+ * Drop HTML comment spans so a fenced block hidden in a comment is not read
+ * as visible prose. A linear scan keeps this cheap on hostile input; a lazy
+ * regular expression over repeated `<!--` is quadratic.
+ */
+function withoutComments(markdown: string): string[] {
+  const lines: string[] = [];
+  let inComment = false;
+  for (const line of markdown.split("\n")) {
+    let visible = "";
+    let index = 0;
+    while (index < line.length) {
+      if (inComment) {
+        const end = line.indexOf("-->", index);
+        if (end === -1) break;
+        inComment = false;
+        index = end + 3;
+        continue;
+      }
+      const start = line.indexOf("<!--", index);
+      if (start === -1) {
+        visible += line.slice(index);
+        break;
+      }
+      visible += line.slice(index, start);
+      inComment = true;
+      index = start + 4;
+    }
+    lines.push(visible);
+  }
+  return lines;
+}
+
+function hasInstallCommandBlock(markdown: string, commands: string[]): boolean {
+  let fence: { marker: string; length: number; shell: boolean; lines: string[] } | undefined;
+  for (const line of withoutComments(markdown)) {
+    const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      const closing = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line);
+      if (closing?.[1][0] === fence.marker && closing[1].length >= fence.length) {
+        if (fence.shell && commandsFitBlock(fence.lines, commands)) return true;
+        fence = undefined;
+      } else {
+        fence.lines.push(line);
+      }
+      continue;
+    }
+    if (!opening) continue;
+    const info = opening[2].trim().toLowerCase();
+    fence = {
+      marker: opening[1][0],
+      length: opening[1].length,
+      shell: /^(?:sh|shell|bash)(?:\s|$)/.test(info),
+      lines: [],
+    };
+  }
+  return false;
+}
+
+function commandsFitBlock(lines: string[], commands: string[]): boolean {
+  return lines.some((_, index) =>
+    commands.every((command, offset) => lines[index + offset]?.trim() === command),
+  );
+}
+
 function commandBlock(commands: string[] | undefined, label?: string): string {
   if (!commands?.length) return "";
   const text = commands.join("\n");
@@ -52,7 +117,12 @@ export function compileReadme(input: ProjectInput, facts: Facts, diagnostics: Di
   const content: Record<(typeof SECTION_TITLES)[number], string[]> = {
     Overview: [identity.description, ...status],
     Features: [sections.features],
-    "Getting Started": [sections["getting-started"], commandBlock(commands.install)],
+    "Getting Started": [
+      sections["getting-started"],
+      hasInstallCommandBlock(sections["getting-started"], commands.install)
+        ? ""
+        : commandBlock(commands.install),
+    ],
     Usage: [sections.usage, commandBlock(commands.run, "Run")],
     Development: [
       sections.development,
