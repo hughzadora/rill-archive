@@ -4,7 +4,7 @@
 <div align="center">
   <h1>rill-compiler</h1>
   <p><strong>Generate and check a canonical README from validated project data.</strong></p>
-  <p><a href="https://github.com/hughzadora/rill-framework/releases"><img src="https://img.shields.io/badge/version-0.5.1-blue" alt="Version 0.5.1 from the declared version source" /></a> <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill-framework/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill-framework/release.yml?label=release+workflow" alt="Release workflow status for hughzadora/rill-framework" /></a> <a href="https://github.com/hughzadora/rill-framework/releases/tag/v0.5.1"><img src="https://img.shields.io/github/v/release/hughzadora/rill-framework?label=GitHub+release" alt="GitHub Release for declared version 0.5.1; the image shows the latest release; not an npm publication claim" /></a> <a href="#getting-started"><img src="https://img.shields.io/badge/platform-Claude_Code_%7C_OMP_%7C_Codex_catalog-blue" alt="Declared platforms: Claude Code, OMP, Codex catalog" /></a> <a href="#getting-started"><img src="https://img.shields.io/badge/OS-macOS_%7C_Linux_%7C_Windows-blue" alt="Operating systems: macOS, Linux, Windows" /></a></p>
+  <p><a href="https://github.com/hughzadora/rill-framework/releases"><img src="https://img.shields.io/badge/version-0.5.2-blue" alt="Version 0.5.2 from the declared version source" /></a> <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill-framework/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill-framework/release.yml?label=release+workflow" alt="Release workflow status for hughzadora/rill-framework" /></a> <a href="https://github.com/hughzadora/rill-framework/releases/tag/v0.5.2"><img src="https://img.shields.io/github/v/release/hughzadora/rill-framework?label=GitHub+release" alt="GitHub Release for declared version 0.5.2; the image shows the latest release; not an npm publication claim" /></a> <a href="#getting-started"><img src="https://img.shields.io/badge/platform-Claude_Code_%7C_OMP_%7C_Codex_catalog-blue" alt="Declared platforms: Claude Code, OMP, Codex catalog" /></a> <a href="#getting-started"><img src="https://img.shields.io/badge/OS-macOS_%7C_Linux_%7C_Windows-blue" alt="Operating systems: macOS, Linux, Windows" /></a></p>
   <p><a href="https://github.com/hughzadora/rill-framework/issues">Report a bug or request a feature</a></p>
 </div>
 
@@ -12,7 +12,7 @@
 
 The compiler reads a schema-v2 configuration and consumer-owned manifests. It builds a root README offline with Bun.
 
-**Status:** Experimental, version 0.5.1.
+**Status:** Experimental, version 0.5.2.
 
 ## Features
 
@@ -20,7 +20,7 @@ Validates schema-v2 project facts and renders a deterministic README with a fixe
 
 ## Getting Started
 
-Install a pinned tarball from a GitHub Release that supports schema v2.
+Install a pinned tarball from the project's GitHub Releases page; assets are named rill-compiler-<version>.tgz with a SHA256SUMS manifest. Releases are the only distribution channel; the package is not published to npm.
 
 ```sh
 bun add -d ./rill-compiler-<version>.tgz

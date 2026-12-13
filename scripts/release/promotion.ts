@@ -34,10 +34,12 @@ export type PromotionInput = {
   mergeBase: string;
   /** Exact commit proposed as the merge's second parent. */
   mergeHead: string;
-  /** Contents of the release commit's subject, when one is in range. */
-  releaseCommitVersion: string | null;
-  /** Whether the declared acceptance evidence URL is reachable. */
-  acceptanceEvidenceReachable: boolean;
+  /** Version in the candidate's authoritative plugin manifest. */
+  candidateVersion: string;
+  /** Version named in the acceptance tag message. */
+  acceptanceVersion: string | null;
+  /** Previous formal release version, from the latest version tag. */
+  previousVersion: string | null;
   /** Required checks on the exact head SHA, keyed by check name. */
   requiredChecks: Readonly<Record<string, "success" | "failure" | "pending">>;
 };
@@ -45,6 +47,48 @@ export type PromotionInput = {
 export type PromotionDecision =
   | { allow: true; reason: string }
   | { allow: false; reason: string };
+
+/** One `acceptance/*` tag as git reports it. */
+export type AcceptanceRecord = {
+  name: string;
+  /** Object type of the tag ref: `tag` for annotated, `commit` for lightweight. */
+  objectType: string;
+  /** Commit the tag resolves to, peeled through the annotated tag object. */
+  commit: string;
+  /** Full tag message. */
+  message: string;
+};
+
+export type AcceptanceSelection =
+  | { ok: true; name: string; tree: string; version: string; evidence: string }
+  | { ok: false; reason: string };
+
+/**
+ * Find the acceptance record for `headSha` by what the record targets, not by
+ * its name. Tags are immutable, so a record created with the wrong target can
+ * never be renamed or moved; a corrected record for the same commit must carry
+ * a distinct name. Two well-formed records for one commit are ambiguous and
+ * refused rather than guessed.
+ */
+export function selectAcceptanceRecord(records: readonly AcceptanceRecord[], headSha: string): AcceptanceSelection {
+  const targeting = records.filter((record) => record.objectType === "tag" && record.commit === headSha);
+  if (targeting.length === 0) return { ok: false, reason: `no annotated acceptance record targets ${headSha}` };
+  if (targeting.length > 1) {
+    return { ok: false, reason: `more than one acceptance record targets ${headSha}: ${targeting.map((r) => r.name).join(", ")}` };
+  }
+  const record = targeting[0]!;
+  const field = (label: string): string | null => {
+    const lines = record.message.split("\n").filter((line) => line.startsWith(`${label}: `));
+    return lines.length > 0 ? lines[lines.length - 1]!.slice(label.length + 2).trim() : null;
+  };
+  const tree = field("Tree");
+  const version = field("Version");
+  const evidence = field("Evidence");
+  if (!tree || !version || !evidence) {
+    return { ok: false, reason: `acceptance record ${record.name} is missing Tree:, Version: or Evidence:` };
+  }
+  return { ok: true, name: record.name, tree, version, evidence };
+}
 
 const EMPTY = (value: string | null): boolean => value === null || value.trim() === "";
 
@@ -60,6 +104,14 @@ function requiredChecksPassed(input: PromotionInput): boolean {
   // name. One successful run of each required check is enough; a failed run
   // does not erase a later successful run, but no evidence does.
   return REQUIRED_CHECK_NAMES.every((name) => input.requiredChecks[name] === "success");
+}
+
+function isNewer(candidate: string, previous: string | null): boolean {
+  const parts = (value: string) => value.split(".").map((part) => BigInt(part));
+  if (!/^\d+\.\d+\.\d+$/.test(candidate) || (previous !== null && !/^\d+\.\d+\.\d+$/.test(previous))) return false;
+  const [a, b, c] = parts(candidate);
+  const key = (x: bigint, y: bigint, z: bigint) => x * 1000000000000n * 1000000000000n + y * 1000000000000n + z;
+  return previous === null || key(a, b, c) > key(...(parts(previous) as [bigint, bigint, bigint]));
 }
 
 export function decidePromotion(input: PromotionInput): PromotionDecision {
@@ -84,6 +136,11 @@ export function decidePromotion(input: PromotionInput): PromotionDecision {
   }
   if (input.mergeHead !== input.headSha) return refuse("merge does not carry the accepted head commit");
   if (input.mainTree === input.headTree) return refuse("main and test already have the same tree");
-  if (input.releaseCommitVersion === null) return refuse("no release commit is present in the accepted tree");
-  return { allow: true, reason: `accepted ${input.headSha} is promoted from test` };
+  if (!isNewer(input.candidateVersion, input.previousVersion)) {
+    return refuse("candidate version is not newer than the previous formal release");
+  }
+  if (input.acceptanceVersion !== input.candidateVersion) {
+    return refuse("acceptance record does not name the candidate version");
+  }
+  return { allow: true, reason: `accepted ${input.headSha} version ${input.candidateVersion} is promoted from test` };
 }

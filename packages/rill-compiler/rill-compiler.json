@@ -54,7 +54,7 @@
   },
   "sections": {
     "features": "Validates schema-v2 project facts and renders a deterministic README with a fixed eight-heading structure and canonical badge order.",
-    "getting-started": "Install a pinned tarball from a GitHub Release that supports schema v2.",
+    "getting-started": "Install a pinned tarball from the project's GitHub Releases page; assets are named rill-compiler-<version>.tgz with a SHA256SUMS manifest. Releases are the only distribution channel; the package is not published to npm.",
     "usage": "Create `rill-compiler.json` using the [input schema](src/schema/input.schema.json). Run the build after editing the input and use check in CI to detect drift.",
     "development": "Run the compiler test suite with `bun test`.",
     "project-structure": "`src/` validates project data and renders the README. `bin/` contains the CLIs and `fixtures/` contains example inputs.",

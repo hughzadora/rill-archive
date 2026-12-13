@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { decidePromotion, type PromotionInput } from "./promotion";
+import { decidePromotion, selectAcceptanceRecord, type AcceptanceRecord, type PromotionInput } from "./promotion";
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 const OTHER = "fedcba9876543210fedcba9876543210fedcba98";
@@ -20,7 +20,9 @@ function input(overrides: Partial<PromotionInput> = {}): PromotionInput {
     mainTip: OTHER,
     mergeBase: OTHER,
     mergeHead: SHA,
-    releaseCommitVersion: "0.5.2",
+    candidateVersion: "0.5.2",
+    acceptanceVersion: "0.5.2",
+    previousVersion: "0.5.1",
     requiredChecks: { verify: "success", "analyze (javascript-typescript)": "success" },
     ...overrides,
   };
@@ -69,7 +71,47 @@ describe("decidePromotion", () => {
     expect(decidePromotion(input({ mainTree: "tree-accepted" }))).toMatchObject({ allow: false });
   });
 
-  test("refuses a promotion without a release commit", () => {
-    expect(decidePromotion(input({ releaseCommitVersion: null }))).toMatchObject({ allow: false });
+  test("refuses a candidate without a newer version recorded in acceptance", () => {
+    expect(decidePromotion(input({ candidateVersion: "0.5.1" }))).toMatchObject({ allow: false });
+    expect(decidePromotion(input({ acceptanceVersion: null }))).toMatchObject({ allow: false });
+    expect(decidePromotion(input({ acceptanceVersion: "0.5.3" }))).toMatchObject({ allow: false });
+  });
+});
+
+const MESSAGE = [
+  "Independent Advisor acceptance: Phase 1 v0.5.2 release candidate",
+  "",
+  "Tree: tree-accepted",
+  "",
+  "Version: 0.5.2",
+  "",
+  "Evidence: https://example.test/acceptance",
+].join("\n");
+
+function record(overrides: Partial<AcceptanceRecord> = {}): AcceptanceRecord {
+  return { name: `acceptance/${SHA}`, objectType: "tag", commit: SHA, message: MESSAGE, ...overrides };
+}
+
+describe("selectAcceptanceRecord", () => {
+  test("selects a record by the commit it targets, whatever its name", () => {
+    const selection = selectAcceptanceRecord([record({ name: `acceptance/${SHA}-r2` })], SHA);
+    expect(selection).toMatchObject({ ok: true, name: `acceptance/${SHA}-r2`, tree: "tree-accepted", version: "0.5.2" });
+  });
+
+  test("ignores records that target another commit, even under the expected name", () => {
+    expect(selectAcceptanceRecord([record({ commit: OTHER })], SHA)).toMatchObject({ ok: false });
+  });
+
+  test("refuses a lightweight tag and a record missing its evidence lines", () => {
+    expect(selectAcceptanceRecord([record({ objectType: "commit" })], SHA)).toMatchObject({ ok: false });
+    expect(selectAcceptanceRecord([record({ message: "Tree: tree-accepted\nVersion: 0.5.2" })], SHA)).toMatchObject({
+      ok: false,
+    });
+  });
+
+  test("refuses two records targeting the same commit instead of guessing", () => {
+    expect(
+      selectAcceptanceRecord([record(), record({ name: `acceptance/${SHA}-r2` })], SHA),
+    ).toMatchObject({ ok: false });
   });
 });

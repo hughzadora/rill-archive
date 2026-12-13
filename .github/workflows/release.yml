@@ -41,7 +41,9 @@ name: release
 
 on:
   push:
-    branches: [main]
+    # `test` allocates and integrates the version bump. `main` tags and
+    # publishes only an accepted tree promoted through the protected PR path.
+    branches: [main, test]
   workflow_dispatch:
 
 permissions:
@@ -60,21 +62,14 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - name: Refuse to release from any ref but main
-        run: |
-          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
-            echo "::error::releases run only from main, not ${GITHUB_REF}"
-            exit 1
-          fi
-
-      - name: Check out the exact merged source
-        uses: actions/checkout@v4
+      - name: Check out the exact branch source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           fetch-tags: true
 
       - name: Install Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.5
 
@@ -115,9 +110,49 @@ jobs:
             exit "${PLAN_STATUS}"
           fi
 
-      - name: Apply the plan (open the version pull request, or tag the merged release)
-        if: steps.plan.outputs.action == 'bump-and-open-pr' || steps.plan.outputs.action == 'tag-and-release'
+      - name: Validate release ref and action
+        id: ref
         env:
+          REF: ${{ github.ref }}
+          ACTION: ${{ steps.plan.outputs.action }}
+        run: |
+          set -euo pipefail
+          case "${REF}" in
+            refs/heads/test)
+              # After a bump lands through its version PR, the planner sees the
+              # release commit and wants to tag. Tagging is main's job; treat
+              # it as the expected end state for this ref, not a failure.
+              if [ "${ACTION}" != "bump-and-open-pr" ] && [ "${ACTION}" != "skip" ] && [ "${ACTION}" != "tag-and-release" ]; then
+                echo "::error::test may only allocate a version; ${ACTION} is not a test action"
+                exit 1
+              fi
+              if [ "${ACTION}" = "tag-and-release" ]; then
+                echo "::notice::release commit integrated; tagging happens after promotion to main"
+              fi
+              ;;
+            refs/heads/main)
+              if [ "${ACTION}" != "tag-and-release" ] && [ "${ACTION}" != "release-assets-only" ] && [ "${ACTION}" != "skip" ]; then
+                echo "::notice::no promoted release commit is present; main will not allocate a version"
+              fi
+              ;;
+            *)
+              echo "::error::releases run only from main or test, not ${REF}"
+              exit 1
+              ;;
+          esac
+          if [ "${REF}" = "refs/heads/test" ]; then
+            # No test push may tag or publish, whatever the planner decided.
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif [ "${ACTION}" = "skip" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Apply the plan (allocate on test, or tag the promoted release on main)
+        if: steps.ref.outputs.publish == 'true' && (steps.plan.outputs.action == 'bump-and-open-pr' || steps.plan.outputs.action == 'tag-and-release')
+        env:
+          RILL_RELEASE_BASE: ${{ github.ref_name }}
           RILL_RELEASE_STATE: known
           RILL_RELEASES: ${{ steps.plan.outputs.releases }}
           RILL_EXPECT_ACTION: ${{ steps.plan.outputs.action }}
@@ -134,7 +169,7 @@ jobs:
           bun scripts/release/index.ts apply
 
       - name: Check out the release tag
-        if: steps.plan.outputs.action == 'tag-and-release' || steps.plan.outputs.action == 'release-assets-only'
+        if: steps.ref.outputs.publish == 'true' && (steps.plan.outputs.action == 'tag-and-release' || steps.plan.outputs.action == 'release-assets-only')
         env:
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
@@ -146,11 +181,11 @@ jobs:
           test "$(jq -r .version plugin.json)" = "${VERSION}"
 
       - name: Install dependencies from the locked tag
-        if: steps.plan.outputs.action == 'tag-and-release' || steps.plan.outputs.action == 'release-assets-only'
+        if: steps.ref.outputs.publish == 'true' && (steps.plan.outputs.action == 'tag-and-release' || steps.plan.outputs.action == 'release-assets-only')
         run: bun install --frozen-lockfile
 
       - name: Build and verify the release tarball
-        if: steps.plan.outputs.action == 'tag-and-release' || steps.plan.outputs.action == 'release-assets-only'
+        if: steps.ref.outputs.publish == 'true' && (steps.plan.outputs.action == 'tag-and-release' || steps.plan.outputs.action == 'release-assets-only')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.plan.outputs.version }}
@@ -161,7 +196,7 @@ jobs:
           (cd dist && sha256sum --check SHA256SUMS)
 
       - name: Publish the GitHub Release
-        if: steps.plan.outputs.action == 'tag-and-release' || steps.plan.outputs.action == 'release-assets-only'
+        if: steps.ref.outputs.publish == 'true' && (steps.plan.outputs.action == 'tag-and-release' || steps.plan.outputs.action == 'release-assets-only')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.plan.outputs.version }}
