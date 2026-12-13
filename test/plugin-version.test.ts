@@ -7,15 +7,20 @@ import { spawnSync } from "node:child_process";
 const CHECK = join(process.cwd(), "scripts/check-plugin-version.ts");
 const BUN = process.execPath;
 
-function fixture(rootVersion: string, hostVersion: string) {
+function fixture(rootVersion: string | undefined, hostVersion: string | undefined) {
   const root = mkdtempSync(join(tmpdir(), "rill-plugin-version-"));
   const hostDirectory = join(root, "plugins/rill/.claude-plugin");
   mkdirSync(hostDirectory, { recursive: true });
-  writeFileSync(join(root, "plugin.json"), JSON.stringify({ name: "rill", version: rootVersion }));
-  writeFileSync(
-    join(hostDirectory, "plugin.json"),
-    JSON.stringify({ name: "rill", version: hostVersion }),
-  );
+  const rootManifest = {
+    name: "rill",
+    ...(rootVersion === undefined ? {} : { version: rootVersion }),
+  };
+  const hostManifest = {
+    name: "rill",
+    ...(hostVersion === undefined ? {} : { version: hostVersion }),
+  };
+  writeFileSync(join(root, "plugin.json"), JSON.stringify(rootManifest));
+  writeFileSync(join(hostDirectory, "plugin.json"), JSON.stringify(hostManifest));
   return root;
 }
 
@@ -48,9 +53,19 @@ test("plugin version gate rejects mismatched root and host manifests", () => {
 });
 
 test("plugin version gate rejects missing versions and names the affected manifest", () => {
-  for (const [rootVersion, hostVersion, expectedPath] of [
-    ["", "", "plugin.json"],
-    ["1.2.3", "", "plugins/rill/.claude-plugin/plugin.json"],
+  for (const { rootVersion, hostVersion, expectedPath } of [
+    { rootVersion: undefined, hostVersion: "1.2.3", expectedPath: "plugin.json" },
+    {
+      rootVersion: "1.2.3",
+      hostVersion: undefined,
+      expectedPath: "plugins/rill/.claude-plugin/plugin.json",
+    },
+    { rootVersion: "", hostVersion: "1.2.3", expectedPath: "plugin.json" },
+    {
+      rootVersion: "1.2.3",
+      hostVersion: "",
+      expectedPath: "plugins/rill/.claude-plugin/plugin.json",
+    },
   ]) {
     const root = fixture(rootVersion, hostVersion);
     try {
