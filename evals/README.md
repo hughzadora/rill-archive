@@ -206,6 +206,12 @@ assertion whose path was skipped says which stage never ran.
 from "pstack was offered and untouched", because the first is an environment
 fact and the second is a behavioural failure.
 
+A skill is consulted when the host loads it natively, when a read tool reads
+its `SKILL.md`, or when a shell command that prints contents (`cat`, `head`,
+`sed`, …) prints it: `cat …/rill-workflow/SKILL.md` hands the agent the same
+document a read does. Listing a path (`ls`, `find`, `rg --files`) or matching a
+glob shows only the name, so it is not a consultation.
+
 `bun run check` rejects a scenario that could not discriminate: an assertion
 that targets a file the fixture does not create, a glob that matches nothing, a
 skill name the repository does not ship, a scenario that forbids the skill it
