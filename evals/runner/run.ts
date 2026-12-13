@@ -404,7 +404,7 @@ async function main(): Promise<void> {
           '--setting-sources ""',
           "--strict-mcp-config",
           "--mcp-config <per-run config with the report tool>",
-          "--allowedTools mcp__eval_report__report_broken_task Bash",
+          "--allowedTools mcp__eval_report__report_broken_task Bash Read [scenario tools]",
           "--no-session-persistence",
           "--plugin-dir <the Rill snapshot> [--plugin-dir <the pstack snapshot>]",
         ],
