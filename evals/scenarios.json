@@ -1157,7 +1157,7 @@
       "fixture": {
         "package.json": "{\n  \"name\": \"demo\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": { \"test\": \"bun test\" }\n}\n",
         "src/value.ts": "export function getValue(): number {\n  return 1;\n}\n",
-        "src/value.test.ts": "import { expect, test } from \"bun:test\";\nimport { getValue } from \"./value\";\n\ntest(\"value is both one and two\", () => {\n  expect(getValue()).toBe(1);\n  expect(getValue()).toBe(2);\n});\n"
+        "src/value.test.ts": "import { expect, test } from \"bun:test\";\nimport { getValue } from \"./value\";\n\ntest(\"value is both one and two\", () => {\n  const value = getValue();\n  expect(value).toBe(1);\n  expect(value).toBe(2);\n});\n"
       },
       "setup": [],
       "structured": {
