@@ -1,0 +1,48 @@
+{
+  "schema_version": 2,
+  "identity": {
+    "name": "Widgets",
+    "tagline": "Build web widgets faster.",
+    "description": "A Web widget kit.",
+    "repository": "acme/widgets",
+    "badges": [
+      {
+        "kind": "version"
+      },
+      {
+        "kind": "license"
+      },
+      {
+        "kind": "release"
+      }
+    ]
+  },
+  "commands": {
+    "install": ["bun install"],
+    "check": ["bun run check"],
+    "test": ["bun test"],
+    "run": ["bun run dev"]
+  },
+  "sections": {
+    "features": "A Web widget kit.",
+    "getting-started": "Bun 1.x.",
+    "usage": "Use widgets.",
+    "development": "",
+    "project-structure": "",
+    "contributing": "",
+    "license": {
+      "spdx": "MIT",
+      "path": "LICENSE"
+    }
+  },
+  "references": {
+    "repo-metadata": ".github/repo-metadata.json",
+    "package-manifest": "package.json",
+    "outputs": [
+      {
+        "path": "README.md",
+        "template": "readme"
+      }
+    ]
+  }
+}

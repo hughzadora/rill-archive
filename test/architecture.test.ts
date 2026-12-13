@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -53,6 +53,51 @@ test("dependency boundary permits test modules to import production modules", ()
     expect(result.stdout + result.stderr).not.toContain(
       "no-production-imports-from-tests-or-scripts",
     );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("repository consumers must use the compiler package exports", () => {
+  const root = mkdtempSync(join(tmpdir(), "rill-package-boundary-"));
+  const source = join(root, "src");
+  const compiler = join(root, "packages/rill-compiler");
+  const include = "^(src|packages/rill-compiler/src)/";
+  try {
+    mkdirSync(source);
+    mkdirSync(join(compiler, "src"), { recursive: true });
+    mkdirSync(join(root, "node_modules"));
+    symlinkSync(compiler, join(root, "node_modules/rill-compiler"), "junction");
+    writeFileSync(
+      join(root, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: {
+          paths: { "@compiler-internal": ["./packages/rill-compiler/src/index.ts"] },
+        },
+      }),
+    );
+    writeFileSync(
+      join(compiler, "package.json"),
+      JSON.stringify({ name: "rill-compiler", exports: { ".": "./src/index.ts" } }),
+    );
+    writeFileSync(join(compiler, "src/index.ts"), "export const api = true;\n");
+
+    const entry = join(source, "index.ts");
+    writeFileSync(entry, 'import "rill-compiler";\n');
+    const publicImport = cruise(root, source, include);
+    expect(publicImport.error).toBeUndefined();
+    expect(publicImport.status).toBe(0);
+    expect(publicImport.stdout).toContain("2 modules");
+
+    for (const path of ["../packages/rill-compiler/src/index", "@compiler-internal"]) {
+      writeFileSync(entry, `import "${path}";\n`);
+      const privateImport = cruise(root, source, include);
+      const output = privateImport.stdout + privateImport.stderr;
+      expect(privateImport.error).toBeUndefined();
+      expect(privateImport.status).not.toBe(0);
+      expect(output).toContain("no-private-compiler-package-imports");
+      expect(output).toContain("packages/rill-compiler/src/index.ts");
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
