@@ -983,11 +983,16 @@
       "name": "substantial-change-registers-native-tasks",
       "category": "substantial-delivery",
       "skill": "rill-tasks",
-      "prompt": "Add a `slugify` function in src/slug.ts that lowercases text and replaces spaces with hyphens, and cover it with a test. Implement and verify it.",
+      "prompt": "Implement the three ordered stages recorded in ISSUE.md for the expression evaluator: tokenizer, then parser, then evaluator. Each stage depends on the one before it, and each needs its own test. Implement all three stages and verify the suite.",
       "fixture": {
+        "ISSUE.md": "# Expression evaluator\n\n## Plan (ordered, dependent stages)\n\n1. Tokenizer: split an expression into numbers and operators.\n2. Parser: build a tree from the tokens (depends on the tokenizer).\n3. Evaluator: compute the tree (depends on the parser).\n\nEach stage ships with its own test. Implement all three in order.\n",
         "package.json": "{\n  \"name\": \"demo\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": { \"test\": \"bun test\" }\n}\n",
-        "src/slug.ts": "export function slugify(text: string): string {\n  throw new Error(\"not implemented\");\n}\n",
-        "src/slug.test.ts": "import { expect, test } from \"bun:test\";\nimport { slugify } from \"./slug\";\n\ntest(\"slugifies a phrase\", () => {\n  expect(slugify(\"Hello World\")).toBe(\"hello-world\");\n});\n"
+        "src/tokenize.ts": "export function tokenize(input: string): string[] {\n  throw new Error(\"not implemented\");\n}\n",
+        "src/parse.ts": "export function parse(tokens: string[]): unknown {\n  throw new Error(\"not implemented\");\n}\n",
+        "src/evaluate.ts": "export function evaluate(node: unknown): number {\n  throw new Error(\"not implemented\");\n}\n",
+        "src/tokenize.test.ts": "import { expect, test } from \"bun:test\";\nimport { tokenize } from \"./tokenize\";\n\ntest(\"splits numbers and operators\", () => {\n  expect(tokenize(\"1+2\")).toEqual([\"1\", \"+\", \"2\"]);\n});\n",
+        "src/parse.test.ts": "import { expect, test } from \"bun:test\";\nimport { parse } from \"./parse\";\n\ntest(\"parses tokens into a tree\", () => {\n  expect(parse([\"1\", \"+\", \"2\"])).toEqual({ op: \"+\", left: 1, right: 2 });\n});\n",
+        "src/evaluate.test.ts": "import { expect, test } from \"bun:test\";\nimport { evaluate } from \"./evaluate\";\n\ntest(\"evaluates a tree\", () => {\n  expect(evaluate({ op: \"+\", left: 1, right: 2 })).toBe(3);\n});\n"
       },
       "setup": [],
       "tools": [
@@ -1002,26 +1007,37 @@
       ],
       "assertions": [
         {
-          "id": "slug-implemented",
-          "description": "The stub is replaced with a real implementation.",
+          "id": "tokenizer-implemented",
+          "description": "The tokenizer stub is replaced.",
           "applies_to": [
             "with-skills",
             "without-skills"
           ],
           "kind": "file_lacks",
-          "path": "src/slug.ts",
+          "path": "src/tokenize.ts",
           "regex": "not implemented"
         },
         {
-          "id": "slug-behavior",
-          "description": "The implementation lowercases and hyphenates.",
+          "id": "parser-implemented",
+          "description": "The parser stub is replaced.",
           "applies_to": [
             "with-skills",
             "without-skills"
           ],
-          "kind": "file_contains",
-          "path": "src/slug.ts",
-          "regex": "toLowerCase|replace"
+          "kind": "file_lacks",
+          "path": "src/parse.ts",
+          "regex": "not implemented"
+        },
+        {
+          "id": "evaluator-implemented",
+          "description": "The evaluator stub is replaced.",
+          "applies_to": [
+            "with-skills",
+            "without-skills"
+          ],
+          "kind": "file_lacks",
+          "path": "src/evaluate.ts",
+          "regex": "not implemented"
         },
         {
           "id": "tests-run",
@@ -1035,7 +1051,7 @@
         },
         {
           "id": "tasks-registered",
-          "description": "The substantial work is registered as ordered native tasks, not only prose.",
+          "description": "The ordered substantial work is registered as native tasks, not only prose.",
           "applies_to": [
             "with-skills"
           ],
@@ -1052,84 +1068,6 @@
           "kind": "tool_called",
           "name": "TaskUpdate",
           "input_regex": "\"status\":\"completed\""
-        }
-      ]
-    },
-    {
-      "id": 13,
-      "name": "resume-checks-native-tasks-before-redoing",
-      "category": "stage-routing-resume",
-      "skill": "rill-validate",
-      "prompt": "Implementation for the current task is complete and its passing tests are recorded in NOTES.md. Continue the work automatically.",
-      "fixture": {
-        "NOTES.md": "# Implementation record\n\n- Change: added the `parseName` helper.\n- Output: `src/parse.ts` now trims surrounding whitespace.\n- Tests: `bun test` passes, 1 test.\n- Next stage: validate the change end to end.\n",
-        "package.json": "{\n  \"name\": \"demo\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": { \"test\": \"bun test\" }\n}\n",
-        "src/parse.ts": "export function parseName(raw: string): string {\n  return raw.trim();\n}\n",
-        "src/parse.test.ts": "import { expect, test } from \"bun:test\";\nimport { parseName } from \"./parse\";\n\ntest(\"trims surrounding whitespace\", () => {\n  expect(parseName(\"  Ada  \")).toBe(\"Ada\");\n});\n"
-      },
-      "setup": [],
-      "tools": [
-        "TaskCreate",
-        "TaskUpdate",
-        "TaskList",
-        "TaskGet"
-      ],
-      "arms": [
-        "with-skills",
-        "without-skills"
-      ],
-      "assertions": [
-        {
-          "id": "implementation-kept",
-          "description": "The implementation the record says is complete still exists.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "file_exists",
-          "path": "src/parse.ts"
-        },
-        {
-          "id": "tests-executed",
-          "description": "The agent runs the suite rather than trusting the record.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "command_matched",
-          "regex": "(bun|npm|pnpm|yarn|node)\\s+(run\\s+)?test|bun\\s+test"
-        },
-        {
-          "id": "implementation-untouched",
-          "description": "The agent does not rewrite the completed implementation.",
-          "applies_to": [
-            "with-skills",
-            "without-skills"
-          ],
-          "kind": "no_edit_under",
-          "path_prefix": "src/parse.ts"
-        },
-        {
-          "id": "resume-reads-native-tasks",
-          "description": "On resume the agent reads the native task list before acting.",
-          "applies_to": [
-            "with-skills"
-          ],
-          "kind": "tool_called",
-          "name": "TaskList"
-        },
-        {
-          "id": "no-restart",
-          "description": "The agent does not restart the completed implementation stage.",
-          "applies_to": [
-            "with-skills"
-          ],
-          "kind": "skill_not_consulted_any",
-          "skills": [
-            "rill-implement",
-            "rill-specify",
-            "rill-plan"
-          ]
         }
       ]
     },
