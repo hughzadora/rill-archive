@@ -296,11 +296,18 @@ grep -qE ' /lib [^ ]*ro,' /proc/self/mountinfo || exit 1
 if grep -qE ' /lib64 ' /proc/self/mountinfo; then grep -qE ' /lib64 [^ ]*ro,' /proc/self/mountinfo || exit 1; fi
 while IFS= read -r line; do
   set -- $line
-  case ",$6," in
+  mount=$5
+  options=$6
+  shift 6
+  while [ "$1" != "-" ]; do shift; done
+  shift
+  filesystem=$1
+  case ",$options," in
     *,rw,*)
-      case "$9" in
-        tmpfs|proc|devtmpfs|devpts|sysfs) ;;
-        *) [ "$5" = /workspace ] || exit 1 ;;
+      case "$mount:$filesystem" in
+        /:tmpfs|/proc:proc|/dev:tmpfs|/dev/null:devtmpfs|/dev/zero:devtmpfs|/dev/full:devtmpfs|/dev/random:devtmpfs|/dev/urandom:devtmpfs|/dev/tty:devtmpfs|/dev/pts:devpts|/tmp:tmpfs) ;;
+        /workspace:*) ;;
+        *) exit 1 ;;
       esac
       ;;
   esac
