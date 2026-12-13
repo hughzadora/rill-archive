@@ -5,9 +5,9 @@ description: Use Rill's evidence-led engineering workflow to plan, implement, re
 
 # Rill
 
-Use the [engineering policy](references/engineering.md) for decisions that span
-the workflow. Load the [Claude Code adapter](../../adapters/claude-code.md) when
-using that host's native interaction, tasks, or independent review.
+Read the [engineering policy](references/engineering.md) before scoping the
+work. Load the [Claude Code adapter](../../adapters/claude-code.md) before using
+that host's native interaction, tasks, or independent review.
 
 ## Workflow
 
