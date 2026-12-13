@@ -22,6 +22,7 @@ Rules:
 - Tier 3 is not an automatic review gate for every issue or PR. Select it for parent integration candidates when the integrated scope warrants it, and for independent changes whose stated risk warrants full coverage. Repository-required branch checks always apply.
 - Tier 4 is conditional; run it for material UI/user-journey changes or explicit acceptance requirements.
 - Reuse a passing result for the same candidate and relevant scope. Link child results as evidence for their own SHAs; they do not establish that a different parent integration SHA passed. Verify the combined scope and affected interfaces on the parent candidate. Record checks, evidence SHA, and reasons for skips or stale results. A checklist alone cannot establish a pass.
+- Preserve the exit status of every check you run. Never discard a failure with a masking operator or a pipe to a truncating reader that reports the reader's status instead of the command's. If output must be shortened, capture the real exit status first (or enable `pipefail`) and report it with the evidence. A passing command whose failure was masked is not a pass, and a failed check that was never observed cannot be recovered from.
 
 ## Anti-bypass rules
 
