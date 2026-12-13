@@ -16,7 +16,7 @@ type Workflow = {
 
 /** The release workflow as GitHub Actions reads it. */
 function releaseWorkflow(): Workflow {
-  return Bun.YAML.parse(readFileSync(join(ROOT, ".github/workflows/release.yml"), "utf8"));
+  return Bun.YAML.parse(readFileSync(join(ROOT, ".github/workflows/release.yml"), "utf8")) as Workflow;
 }
 
 describe("release workflow triggers", () => {
