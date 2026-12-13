@@ -72,8 +72,9 @@ jobs:
           if [ "${EVIDENCE_STATUS}" = "200" ]; then
             export ACCEPTANCE_EVIDENCE_REACHABLE=true
           fi
-          CHECKS=$(gh api "repos/${REPOSITORY}/commits/${PR_HEAD_SHA}/check-runs" \
-            --jq '[.check_runs[] | select(.name=="verify" or .name=="analyze (javascript-typescript)") | .conclusion] | length == 2 and all(. == "success")')
+          CHECKS_JSON=$(gh api "repos/${REPOSITORY}/commits/${PR_HEAD_SHA}/check-runs" \
+            --jq '[.check_runs[] | select(.name=="verify" or .name=="analyze (javascript-typescript)") | {name,status,conclusion}]')
+          export CHECKS_JSON
           RELEASE_COMMIT=$(git log --format='%s' "${MAIN_SHA}..${PR_HEAD_SHA}" | grep -E '^chore\(release\): v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
           if [ -z "${RELEASE_COMMIT}" ]; then
             RELEASE_COMMIT=$(git log --format='%s' -n 20 "${PR_HEAD_SHA}" | grep -E '^chore\(release\): v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
@@ -85,7 +86,7 @@ jobs:
           if [ -n "${RELEASE_COMMIT}" ]; then
             export RELEASE_COMMIT_VERSION="${RELEASE_COMMIT##* v}"
           fi
-          export CHECKS_PASSED="${CHECKS}"
+          export CHECKS_JSON
           bun -e '
             import { decidePromotion } from "./scripts/release/promotion.ts";
             const env = process.env;
@@ -105,7 +106,12 @@ jobs:
               mergeBase: env.MERGE_BASE!,
               mergeHead: env.PR_HEAD_SHA!,
               releaseCommitVersion: env.RELEASE_COMMIT_VERSION || null,
-              checksPassed: env.CHECKS_PASSED === "true",
+              requiredChecks: (env.CHECKS_JSON ? JSON.parse(env.CHECKS_JSON) : []).reduce((acc: Record<string, string>, check: {name:string;status:string;conclusion:string|null}) => {
+                if (check.status !== "completed") return acc;
+                if (acc[check.name] === "success") return acc;
+                acc[check.name] = check.conclusion ?? "pending";
+                return acc;
+              }, {}),
             });
             console.log(JSON.stringify(decision, null, 2));
             if (!decision.allow) process.exit(1);

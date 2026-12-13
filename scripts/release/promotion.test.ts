@@ -21,7 +21,7 @@ function input(overrides: Partial<PromotionInput> = {}): PromotionInput {
     mergeBase: OTHER,
     mergeHead: SHA,
     releaseCommitVersion: "0.5.2",
-    checksPassed: true,
+    requiredChecks: { verify: "success", "analyze (javascript-typescript)": "success" },
     ...overrides,
   };
 }
@@ -37,13 +37,30 @@ describe("decidePromotion", () => {
     expect(decidePromotion(input({ baseRef: "refs/heads/test" }))).toMatchObject({ allow: false });
   });
 
+  test("accepts one successful run of each required check alongside push runs", () => {
+    expect(
+      decidePromotion(
+        input({
+          requiredChecks: {
+            verify: "success",
+            "analyze (javascript-typescript)": "success",
+          },
+        }),
+      ).allow,
+    ).toBe(true);
+  });
+
   test("refuses an unaccepted, stale, or unverified head", () => {
     expect(decidePromotion(input({ acceptanceCommit: null }))).toMatchObject({ allow: false });
     expect(decidePromotion(input({ acceptanceCommit: OTHER }))).toMatchObject({ allow: false });
     expect(decidePromotion(input({ acceptanceTree: "tree-old" }))).toMatchObject({ allow: false });
     expect(decidePromotion(input({ acceptanceEvidence: "" }))).toMatchObject({ allow: false });
     expect(decidePromotion(input({ acceptanceEvidenceReachable: false }))).toMatchObject({ allow: false });
-    expect(decidePromotion(input({ checksPassed: false }))).toMatchObject({ allow: false });
+    expect(decidePromotion(input({ requiredChecks: {} }))).toMatchObject({ allow: false });
+    expect(decidePromotion(input({ requiredChecks: { verify: "success" } }))).toMatchObject({ allow: false });
+    expect(
+      decidePromotion(input({ requiredChecks: { verify: "pending", "analyze (javascript-typescript)": "success" } })),
+    ).toMatchObject({ allow: false });
   });
 
   test("refuses a merge that does not carry exactly the accepted tree", () => {
