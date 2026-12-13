@@ -254,9 +254,8 @@ export function releaseNotes(commits: Commit[]): string {
 /**
  * The commits a release contains: everything since the tag before `rev`.
  *
- * `rev` is the exact commit being released, not always HEAD. A resumed tag may
- * point at an ancestor (the release commit), and notes computed to HEAD would
- * advertise later commits that are not part of this release.
+ * `rev` is the exact commit being released. It is the promoted head on `main`,
+ * so the notes describe the whole accepted tree, not just the bump commit.
  */
 function notesForRevision(git: Git, rev: string): string {
   let previous: string | null = null;
@@ -444,9 +443,11 @@ function main(): number {
         console.error(`FAIL\trelease-apply\t-\ttag v${decision.version} already exists; refusing to move it`);
         return 1;
       }
-      // The tag goes on the commit the plan named: the release commit, which
-      // may be an ancestor of HEAD when the bump arrived through a merge whose
-      // range has since moved on.
+      // The tag goes on the commit the plan named: the promoted head on `main`,
+      // whose tree is the accepted candidate. It is not the bump commit, which
+      // is only an ancestor whose tree predates later accepted commits and
+      // whose `.github/workflows/` differs from the default branch — a tag
+      // pushed there is refused for lacking workflow permission.
       git(["tag", "-a", `v${decision.version}`, decision.commit, "-m", `v${decision.version}`]);
       if (!noPush) git(["push", "origin", `v${decision.version}`]);
     }

@@ -25,7 +25,8 @@
  *
  *  - version committed at head, no tag       → `tag-and-release`
  *  - version committed, tag missing, HEAD moved on → `tag-and-release` at the
- *    release commit (found by its subject), not at the newer HEAD
+ *    head commit, whose tree is the accepted promotion (the release commit is
+ *    an ancestor only, and its tree predates later accepted commits)
  *  - tag exists, GitHub Release missing      → `release-assets-only`
  *  - all three                               → `skip`
  *
@@ -60,10 +61,16 @@ export type PlanInput = {
   /**
    * The SHA of the *oldest* commit in range whose subject is `chore(release):
    * v<canonical version>`, or null. Its presence is what distinguishes a release
-   * the automation started from a hand-edited version. The oldest matters: a
-   * release delivered through a pull request arrives as a merge commit whose
-   * range may contain later commits, so the bump itself — not the merge that
-   * carried it — is what must be tagged.
+   * the automation started from a hand-edited version.
+   *
+   * It authorises the release; it is not where the tag goes. A version bump is
+   * delivered by merging a pull request into `test` and promoting the accepted
+   * tree to `main`, so the bump commit is only an ancestor of the promoted head.
+   * Tagging the bump commit would publish a tree that predates later accepted
+   * commits, and — because that ancestor's `.github/workflows/` differs from the
+   * default branch — a push of that tag is refused for lacking workflow
+   * permission. The tag therefore goes on `headCommit`, whose tree is the
+   * accepted promotion.
    */
   canonicalReleaseCommit: string | null;
   /** Commits since the latest tag (the whole history when bootstrapping). */
@@ -202,7 +209,7 @@ export function plan(input: PlanInput): ReleasePlan {
       return {
         action: "tag-and-release",
         version: input.canonicalVersion,
-        commit: input.canonicalReleaseCommit,
+        commit: input.headCommit,
         reason: `resume: the release commit for v${input.canonicalVersion} reached main but its tag is missing`,
       };
     }
