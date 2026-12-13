@@ -20,7 +20,7 @@ Validates schema-v2 project facts and renders a deterministic README with a fixe
 
 ## Getting Started
 
-Install a pinned tarball from a GitHub Release that supports schema v2.
+Install a pinned tarball from the project's GitHub Releases page; assets are named rill-compiler-<version>.tgz with a SHA256SUMS manifest. Releases are the only distribution channel; the package is not published to npm.
 
 ```sh
 bun add -d ./rill-compiler-<version>.tgz
