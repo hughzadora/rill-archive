@@ -16,6 +16,16 @@ Start from approved scope, acceptance criteria and applicable contracts from [Pl
 2. Reuse or create the canonical issue with a searchable title, bounded scope, and observable acceptance criteria. Use `gh issue list`, `gh issue create`, and `gh issue edit`. Apply native metadata when creating or editing: `--type` for the Issue Type and `--milestone` for the milestone. For relationships, use the flag that matches the command: `gh issue create` accepts `--parent`, `--blocked-by`, and `--blocking`; `gh issue edit` accepts `--parent`, `--add-sub-issue`, `--add-blocked-by`, and `--add-blocking`. Set repository Issue Fields (for example priority and workstream) with the GraphQL `setIssueFieldValue` mutation described below; labels are auxiliary only. If a release or a paired repository has its own issue, cross-link it and record the native relationship instead of treating it as the canonical issue for this change.
 3. Verify the branch is linked before starting substantial implementation. From a clean checkout of the task repository, use the native commands below. Reuse a suitable existing branch shown by `--list`; if the host, permissions, or remote state prevents verifying the link, report the blocker instead of substituting a branch name or a comment for a GitHub relationship.
 
+## Track steps in the host's task facility
+
+The issue is the durable scope and acceptance record. The current session's execution is tracked in the host's own task facility — the task tools the host exposes for creating, updating, and listing tasks — not in a status file, a checklist document, or a comment the agent edits. This is execution state, not a second tracker: it disappears with the session, and the issue keeps the decisions.
+
+- Register one task per ordered, observable delivery step, in the order the steps run. Put real dependencies between steps in the task descriptions so a resumed session can see the order; do not invent a step that has no observable outcome.
+- Update the task's state as work moves: start when work begins, complete when the step's evidence exists, mark blocked with the blocker when it cannot proceed, and reopen a completed step when new evidence invalidates it. A task left in progress after the work stopped is a stale state, not a completion.
+- On resume, list the existing tasks first and reconcile them with the issue, branch, and code before creating new ones. Reuse a task that still matches the work and update it; do not create a duplicate for a step that already exists.
+
+If the host offers no task facility, disclose that once and use minimal in-session planning — a short ordered list kept in the reply — instead of fabricating task actions or writing a parallel state file. Never report a task action the host did not perform.
+
 ```sh
 gh issue develop "$issue" -R "$repo" --list
 # If no task branch exists, use the confirmed base and requested branch name:
