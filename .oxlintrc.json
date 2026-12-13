@@ -4,7 +4,8 @@
   "rules": {
     "no-debugger": "error",
     "no-unused-vars": "error",
-    "no-duplicate-imports": "error"
+    "no-duplicate-imports": "error",
+    "eslint/complexity": ["error", { "max": 10 }]
   },
   "ignorePatterns": ["node_modules", ".git"]
 }

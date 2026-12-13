@@ -35,6 +35,3 @@ markdown:
 
 semgrep:
     uvx --from "semgrep==$(bun toolchain/version.ts semgrep)" semgrep scan --config auto --error --jobs 1 .
-
-oasdiff-version:
-    @bun toolchain/version.ts oasdiff
