@@ -40,7 +40,7 @@ Use the local `/advisor` for independent review of ordinary changes and bounded 
 
 ## Atomic patches and debugging
 
-Keep each commit a small, independently understandable patch that advances the approved target design. A commit should contain only code, tests, configuration, or documentation used by that patch; do not introduce unused abstractions, speculative interfaces, or definitions for later work. Order dependent patches so each step builds and its relevant checks pass. Write commit messages as a concise `Why:` and `How:` pair; omit file-by-file narration and incidental detail.
+Keep commit messages concise and use a Conventional Commits header accepted by commitlint, such as `type(scope): subject`. Put concise `Why:` and `How:` context in the commit description/body, not in the header. Keep each commit a small, independently understandable patch that advances the approved target design. A commit should contain only code, tests, configuration, or documentation used by that patch; do not introduce unused abstractions, speculative interfaces, or definitions for later work. Order dependent patches so each step builds and its relevant checks pass.
 
 Debug from a reproducible failure. Preserve the failing command, exact input and candidate SHA; reduce the case until the failing condition is isolated, and verify the fix against that same case. Structure a multi-commit change so `git bisect` can locate the first bad patch; avoid commits that leave the tree knowingly broken. For a regression across a history, use a deterministic check suitable for `git bisect run` when practical.
 
