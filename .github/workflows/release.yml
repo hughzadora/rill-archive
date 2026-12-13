@@ -10,21 +10,29 @@
 # An allocated version is delivered in two runs, because the repository's own
 # ruleset refuses pushes to the default branch from any actor:
 #
-#   run 1 (the push that earns the release)
+#   run 1 (the deliberate dispatch on `test` that allocates the version)
 #     1. plan    — read observable state, decide one action (skip / refuse /
 #                   open the version PR / tag / publish assets)
 #     2. apply   — write the version manifests and README renders, push a
 #                   release branch, and open the pull request
 #
-#   run 2 (the merge of that pull request)
+#   run 2 (the push to `main` that carries the accepted promotion)
 #     1. plan    — see the version commit in range and resume at tagging
 #     2. apply   — tag the release commit itself
 #     3. build   — check out the exact release tag, pack the tarball, verify its
 #                  contents and a clean-consumer install
 #     4. publish — create the GitHub Release with assets, checksums, provenance
 #
+# A push to `test` starts no release run at all. The program lands on `test`
+# one phase at a time, and every phase that reached `test` used to allocate a
+# version and open a version pull request of its own. The program has exactly
+# one version, so the allocation is a deliberate act: a dispatch on `test` with
+# `allocate=true`. Nothing else allocates, and `main` publishes a tree that was
+# already accepted.
+#
 # Protections:
-#   - `contents: write` only; every other permission is empty.
+#   - `contents: write` and `pull-requests: write`; every other permission is
+#     empty.
 #   - `concurrency` serialises release runs and never cancels one in progress,
 #     so two pushes cannot publish at once.
 #   - A release commit in range resumes the missing step instead of bumping
@@ -41,10 +49,16 @@ name: release
 
 on:
   push:
-    # `test` allocates and integrates the version bump. `main` tags and
-    # publishes only an accepted tree promoted through the protected PR path.
-    branches: [main, test]
+    # `main` tags and publishes only an accepted tree promoted through the
+    # protected PR path. A push to `test` allocates nothing: the program's one
+    # version is allocated by the dispatch below, on purpose.
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      allocate:
+        description: "Allocate the program's one version. Run this on `test`."
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -72,6 +86,28 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.5
+
+      - name: Decide whether this run may allocate a version
+        id: allocate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          ALLOCATE: ${{ inputs.allocate }}
+        run: |
+          set -euo pipefail
+          # One version is allocated for the whole program, by hand, on `test`.
+          # A push to `main` publishes a tree that was already accepted and
+          # never allocates. A dispatch on `test` allocates only when the
+          # operator asked for it, so a stray dispatch cannot spend a version.
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ] && [ "${REF}" = "refs/heads/test" ]; then
+            if [ "${ALLOCATE}" != "true" ]; then
+              echo "::error::a dispatch on test allocates a version only with allocate=true"
+              exit 1
+            fi
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Plan the release
         id: plan
@@ -132,7 +168,8 @@ jobs:
               ;;
             refs/heads/main)
               if [ "${ACTION}" != "tag-and-release" ] && [ "${ACTION}" != "release-assets-only" ] && [ "${ACTION}" != "skip" ]; then
-                echo "::notice::no promoted release commit is present; main will not allocate a version"
+                echo "::error::main publishes an accepted tree and never allocates a version; ${ACTION} is not a main action"
+                exit 1
               fi
               ;;
             *)
@@ -150,12 +187,11 @@ jobs:
           fi
 
       - name: Apply the plan (allocate on test, or tag the promoted release on main)
-        # Applying is not publishing. `test` must still write the version bump
-        # and open its pull request; only tagging and asset publication are
-        # gated on `publish`. The `tag-and-release` action is reached on `main`
-        # (test treats it as the expected pre-promotion end state and sets
-        # publish=false), so it stays behind `publish` as well.
-        if: steps.plan.outputs.action == 'bump-and-open-pr' || (steps.ref.outputs.publish == 'true' && steps.plan.outputs.action == 'tag-and-release')
+        # Applying is not publishing. The version bump is written only by the
+        # deliberate allocation the gate above allows; `main` publishes the
+        # promoted release, and tagging and asset publication stay behind
+        # `publish`.
+        if: (steps.plan.outputs.action == 'bump-and-open-pr' && steps.allocate.outputs.allowed == 'true') || (steps.ref.outputs.publish == 'true' && steps.plan.outputs.action == 'tag-and-release')
         env:
           RILL_RELEASE_BASE: ${{ github.ref_name }}
           RILL_RELEASE_STATE: known
