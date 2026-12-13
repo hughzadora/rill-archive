@@ -1,0 +1,7 @@
+{
+  "identity": {
+    "name": "Toolchain CLI",
+    "maturity": "experimental"
+  },
+  "readme_markers": ["**Status:** Experimental, version {version}."]
+}

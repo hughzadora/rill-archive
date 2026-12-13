@@ -12,6 +12,15 @@ module.exports = {
       from: { path: "^src/" },
       to: { path: "^(test|scripts)/" },
     },
+    {
+      name: "no-private-compiler-package-imports",
+      severity: "error",
+      from: { pathNot: "^packages/rill-compiler/" },
+      to: {
+        path: "^packages/rill-compiler/(src|bin|quality)/",
+        dependencyTypes: ["local"],
+      },
+    },
   ],
   options: {
     doNotFollow: { path: "node_modules" },

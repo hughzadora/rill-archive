@@ -8,5 +8,11 @@
     "skipLibCheck": true,
     "types": ["bun-types"]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "test/**/*.ts",
+    "scripts/**/*.ts",
+    "packages/rill-compiler/bin/**/*.ts",
+    "packages/rill-compiler/src/**/*.ts"
+  ]
 }

@@ -1,6 +1,15 @@
 {
   "$schema": "https://unpkg.com/knip@6.56.0/schema.json",
-  "entry": ["src/index.ts", "scripts/check-plugin-version.ts"],
-  "project": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
+  "workspaces": {
+    ".": {
+      "entry": ["src/index.ts", "scripts/check-plugin-version.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"]
+    },
+    "packages/rill-compiler": {
+      "entry": ["bin/*.ts"],
+      "project": ["bin/**/*.ts", "src/**/*.ts", "test/**/*.ts"],
+      "ignoreBinaries": ["oasdiff"]
+    }
+  },
   "ignoreBinaries": ["just"]
 }

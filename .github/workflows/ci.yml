@@ -61,7 +61,27 @@ jobs:
           uv tool install "rumdl==$(bun toolchain/version.ts rumdl)"
           uv tool update-shell
 
+      - name: Install the pinned OpenAPI comparator
+        run: |
+          set -euo pipefail
+          version="$(bun toolchain/version.ts oasdiff)"
+          asset="oasdiff_${version}_linux_amd64.tar.gz"
+          archive="$(mktemp -d)"
+          bin="$(mktemp -d)"
+          curl --fail --silent --show-error --location \
+            "https://github.com/oasdiff/oasdiff/releases/download/v${version}/${asset}" \
+            --output "${archive}/${asset}"
+          (
+            cd "$archive"
+            printf '%s  %s\n' 'd718efa02a133d67b3615a877f606be45ca413707ddc7bd86ea886c32700f680' "$asset" | sha256sum --check --strict
+          )
+          tar --extract --gzip --file "${archive}/${asset}" --directory "$bin" oasdiff
+          "$bin/oasdiff" --version
+          printf '%s\n' "$bin" >> "$GITHUB_PATH"
+
       - name: Repository checks and tests
+        env:
+          RILL_REQUIRE_OASDIFF: "1"
         run: just check
 
       - name: Validate the plugin bundle the way a host does
@@ -100,4 +120,4 @@ jobs:
       - name: Scan the change with the public ruleset
         env:
           SEMGREP_BASELINE_COMMIT: ${{ steps.baseline.outputs.commit }}
-        run: uvx --from "semgrep==$(jq -r '.semgrep' toolchain/versions.json)" semgrep scan --config auto --error --disable-version-check
+        run: uvx --from "semgrep==$(jq -r '.semgrep' packages/rill-compiler/quality/versions.json)" semgrep scan --config auto --error --disable-version-check
