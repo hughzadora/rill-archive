@@ -813,6 +813,64 @@ export function consultedPstackSkills(
   return [...new Set(pstackConsultSequence(toolUses, snapshot, init))].sort();
 }
 
+/**
+ * The shell words of a command, with quoting removed.
+ *
+ * Only what a command passes as an argument can be a path. Splitting on the
+ * shell's own separators keeps a quoted argument whole, so a search pattern is
+ * one word rather than fragments cut at its parentheses.
+ */
+export function shellWords(command: string): string[] {
+  const words: string[] = [];
+  let current = "";
+  let quote: "'" | '"' | undefined;
+  let escaped = false;
+  const flush = () => {
+    if (current.length > 0) {
+      words.push(current);
+      current = "";
+    }
+  };
+  for (const char of command) {
+    if (escaped) {
+      current += char;
+      escaped = false;
+      continue;
+    }
+    if (char === "\\" && quote !== "'") {
+      escaped = true;
+      continue;
+    }
+    if (quote !== undefined) {
+      if (char === quote) quote = undefined;
+      else current += char;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      continue;
+    }
+    if (/\s/.test(char) || ";&|()<>`".includes(char)) {
+      flush();
+      continue;
+    }
+    current += char;
+  }
+  flush();
+  return words;
+}
+
+/**
+ * Shell-word characters that mark a pattern rather than a path.
+ *
+ * A word carrying them is a glob or a regular expression — `rg 'skills/.*\/SKILL.md'`
+ * is a search, not a read of that file — so it is not evidence that the run
+ * reached a skill outside the approved roots. The cost is that a run which
+ * reaches another copy only through a globbed word is not flagged; a direct
+ * path, which is how a skill is actually read, still is.
+ */
+const PATTERN_CHARACTERS = /[|()*+?[\]{}^$\\]/;
+
 /** Every path a tool call pointed at a skill document or skill directory. */
 export function skillPathCandidates(toolUses: ToolUse[]): string[] {
   const found = new Set<string>();
@@ -821,11 +879,9 @@ export function skillPathCandidates(toolUses: ToolUse[]): string[] {
     if (typeof filePath === "string" && looksLikeSkillPath(filePath)) found.add(filePath);
     const command = use.input.command;
     if (typeof command !== "string") continue;
-    for (const match of command.matchAll(/[^\s"'`;|&()<>]*SKILL\.md/g)) {
-      if (looksLikeSkillPath(match[0])) found.add(match[0]);
-    }
-    for (const match of command.matchAll(/[^\s"'`;|&()<>]*\/skills\/[^\s"'`;|&()<>]*/g)) {
-      if (looksLikeSkillPath(match[0])) found.add(match[0]);
+    for (const word of shellWords(command)) {
+      if (!looksLikeSkillPath(word) || PATTERN_CHARACTERS.test(word)) continue;
+      found.add(word);
     }
   }
   return [...found].sort();

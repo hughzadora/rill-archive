@@ -953,6 +953,33 @@ describe("contamination", () => {
     expect(detectContamination(other, ["/tmp/eval-plugin", "/tmp/eval-pstack/pstack"], "/tmp/sandbox")).toHaveLength(1);
   });
 
+  test("a search pattern that mentions SKILL.md is not a read of it", () => {
+    // A regex or glob argument is a pattern, not a path. Treating the text
+    // between its parentheses as a read of `/SKILL.md` filed a clean run as
+    // contaminated.
+    const uses = [
+      {
+        name: "Bash",
+        input: {
+          command:
+            "rg --files /home/hugh/.claude | rg 'pstack|skills/.*/(review|code-review)/SKILL\\.md'",
+        },
+      },
+      { name: "Bash", input: { command: "rg --files /tmp/x | rg 'SKILL.md'" } },
+    ];
+    expect(detectContamination(uses, ["/tmp/plugin"], "/tmp/sandbox")).toEqual([]);
+  });
+
+  test("a literal path argument is still contamination even beside a pattern", () => {
+    const uses = [
+      {
+        name: "Bash",
+        input: { command: "rg -l TODO /workspace/other-copy/skills/rill-validate/SKILL.md | head -1" },
+      },
+    ];
+    expect(detectContamination(uses, ["/tmp/plugin"], "/tmp/sandbox")).toHaveLength(1);
+  });
+
   test("isInside compares on path boundaries", () => {
     expect(isInside("/tmp/plugin", "/tmp/plugin/skills/rill/SKILL.md")).toBe(true);
     expect(isInside("/tmp/plugin", "/tmp/plugin-copy/skills/rill/SKILL.md")).toBe(false);
