@@ -82,5 +82,4 @@ if (import.meta.main) {
   }
   console.error(`release-trigger\t${decision.reason}`);
   console.log(decision.allowed ? "true" : "false");
-
 }
