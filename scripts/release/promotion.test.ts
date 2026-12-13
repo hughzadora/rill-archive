@@ -20,7 +20,9 @@ function input(overrides: Partial<PromotionInput> = {}): PromotionInput {
     mainTip: OTHER,
     mergeBase: OTHER,
     mergeHead: SHA,
-    releaseCommitVersion: "0.5.2",
+    candidateVersion: "0.5.2",
+    acceptanceVersion: "0.5.2",
+    previousVersion: "0.5.1",
     requiredChecks: { verify: "success", "analyze (javascript-typescript)": "success" },
     ...overrides,
   };
@@ -69,7 +71,9 @@ describe("decidePromotion", () => {
     expect(decidePromotion(input({ mainTree: "tree-accepted" }))).toMatchObject({ allow: false });
   });
 
-  test("refuses a promotion without a release commit", () => {
-    expect(decidePromotion(input({ releaseCommitVersion: null }))).toMatchObject({ allow: false });
+  test("refuses a candidate without a newer version recorded in acceptance", () => {
+    expect(decidePromotion(input({ candidateVersion: "0.5.1" }))).toMatchObject({ allow: false });
+    expect(decidePromotion(input({ acceptanceVersion: null }))).toMatchObject({ allow: false });
+    expect(decidePromotion(input({ acceptanceVersion: "0.5.3" }))).toMatchObject({ allow: false });
   });
 });

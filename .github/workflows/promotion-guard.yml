@@ -72,21 +72,22 @@ jobs:
           if [ "${EVIDENCE_STATUS}" = "200" ]; then
             export ACCEPTANCE_EVIDENCE_REACHABLE=true
           fi
+          ACCEPTANCE_VERSION=$(printf '%s\n' "${MESSAGE}" | sed -n 's/^Version: //p' | tail -n 1)
+          PREVIOUS_VERSION=$(git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --abbrev=0 refs/remotes/origin/main 2>/dev/null || true)
+          PREVIOUS_VERSION="${PREVIOUS_VERSION#v}"
+          CANDIDATE_VERSION=$(jq -er '.version | strings' plugin.json)
+          export ACCEPTANCE_VERSION CANDIDATE_VERSION
+          if [ -z "${PREVIOUS_VERSION}" ]; then
+            export PREVIOUS_VERSION=""
+          else
+            export PREVIOUS_VERSION
+          fi
           CHECKS_JSON=$(gh api "repos/${REPOSITORY}/commits/${PR_HEAD_SHA}/check-runs" \
             --jq '[.check_runs[] | select(.name=="verify" or .name=="analyze (javascript-typescript)") | {name,status,conclusion}]')
           export CHECKS_JSON
-          RELEASE_COMMIT=$(git log --format='%s' "${MAIN_SHA}..${PR_HEAD_SHA}" | grep -E '^chore\(release\): v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
-          if [ -z "${RELEASE_COMMIT}" ]; then
-            RELEASE_COMMIT=$(git log --format='%s' -n 20 "${PR_HEAD_SHA}" | grep -E '^chore\(release\): v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
-          fi
           export PR_BASE_REF="refs/heads/${PR_BASE_REF}"
           export PR_HEAD_REF="refs/heads/${PR_HEAD_REF}"
           export HEAD_TREE MAIN_TREE MAIN_SHA MERGE_BASE
-          export RELEASE_COMMIT_VERSION=""
-          if [ -n "${RELEASE_COMMIT}" ]; then
-            export RELEASE_COMMIT_VERSION="${RELEASE_COMMIT##* v}"
-          fi
-          export CHECKS_JSON
           bun -e '
             import { decidePromotion } from "./scripts/release/promotion.ts";
             const env = process.env;
@@ -105,7 +106,9 @@ jobs:
               mainTip: env.MAIN_SHA!,
               mergeBase: env.MERGE_BASE!,
               mergeHead: env.PR_HEAD_SHA!,
-              releaseCommitVersion: env.RELEASE_COMMIT_VERSION || null,
+              candidateVersion: env.CANDIDATE_VERSION!,
+              acceptanceVersion: env.ACCEPTANCE_VERSION || null,
+              previousVersion: env.PREVIOUS_VERSION || null,
               requiredChecks: (env.CHECKS_JSON ? JSON.parse(env.CHECKS_JSON) : []).reduce((acc: Record<string, string>, check: {name:string;status:string;conclusion:string|null}) => {
                 if (check.status !== "completed") return acc;
                 if (acc[check.name] === "success") return acc;
