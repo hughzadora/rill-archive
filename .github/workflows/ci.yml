@@ -65,6 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           version="$(bun toolchain/version.ts oasdiff)"
+          checksum="$(bun toolchain/version.ts oasdiff-linux-amd64-sha256)"
           asset="oasdiff_${version}_linux_amd64.tar.gz"
           archive="$(mktemp -d)"
           bin="$(mktemp -d)"
@@ -73,7 +74,7 @@ jobs:
             --output "${archive}/${asset}"
           (
             cd "$archive"
-            printf '%s  %s\n' 'd718efa02a133d67b3615a877f606be45ca413707ddc7bd86ea886c32700f680' "$asset" | sha256sum --check --strict
+            printf '%s  %s\n' "$checksum" "$asset" | sha256sum --check --strict
           )
           tar --extract --gzip --file "${archive}/${asset}" --directory "$bin" oasdiff
           "$bin/oasdiff" --version

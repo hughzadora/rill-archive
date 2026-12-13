@@ -18,7 +18,7 @@ module.exports = {
       from: { pathNot: "^packages/rill-compiler/" },
       to: {
         path: "^packages/rill-compiler/(src|bin|quality)/",
-        dependencyTypes: ["local"],
+        dependencyTypes: ["local", "aliased-tsconfig", "aliased-subpath-import"],
       },
     },
   ],

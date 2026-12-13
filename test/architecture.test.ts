@@ -68,7 +68,14 @@ test("repository consumers must use the compiler package exports", () => {
     mkdirSync(join(compiler, "src"), { recursive: true });
     mkdirSync(join(root, "node_modules"));
     symlinkSync(compiler, join(root, "node_modules/rill-compiler"), "junction");
-    writeFileSync(join(root, "tsconfig.json"), JSON.stringify({ compilerOptions: {} }));
+    writeFileSync(
+      join(root, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: {
+          paths: { "@compiler-internal": ["./packages/rill-compiler/src/index.ts"] },
+        },
+      }),
+    );
     writeFileSync(
       join(compiler, "package.json"),
       JSON.stringify({ name: "rill-compiler", exports: { ".": "./src/index.ts" } }),
@@ -82,13 +89,15 @@ test("repository consumers must use the compiler package exports", () => {
     expect(publicImport.status).toBe(0);
     expect(publicImport.stdout).toContain("2 modules");
 
-    writeFileSync(entry, 'import "../packages/rill-compiler/src/index";\n');
-    const privateImport = cruise(root, source, include);
-    const output = privateImport.stdout + privateImport.stderr;
-    expect(privateImport.error).toBeUndefined();
-    expect(privateImport.status).not.toBe(0);
-    expect(output).toContain("no-private-compiler-package-imports");
-    expect(output).toContain("packages/rill-compiler/src/index.ts");
+    for (const path of ["../packages/rill-compiler/src/index", "@compiler-internal"]) {
+      writeFileSync(entry, `import "${path}";\n`);
+      const privateImport = cruise(root, source, include);
+      const output = privateImport.stdout + privateImport.stderr;
+      expect(privateImport.error).toBeUndefined();
+      expect(privateImport.status).not.toBe(0);
+      expect(output).toContain("no-private-compiler-package-imports");
+      expect(output).toContain("packages/rill-compiler/src/index.ts");
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
