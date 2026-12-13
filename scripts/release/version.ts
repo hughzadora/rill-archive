@@ -57,10 +57,9 @@ export type Allocation =
  */
 const RELEASED_PREFIXES = [
   "plugin.json",
+  "plugins/rill/",
   ".claude-plugin/",
   ".agents/plugins/",
-  "hooks/",
-  "skills/",
   "packages/rill-compiler/",
 ];
 
@@ -98,7 +97,10 @@ export function compareSemVer(a: SemVer, b: SemVer): number {
   return a.major - b.major || a.minor - b.minor || a.patch - b.patch;
 }
 
-const SUBJECT = /^(?<type>[a-z]+)(?:\([^)]*\))?(?<bang>!)?:/;
+// Conventional Commits allows the breaking marker before or after the scope:
+// `feat!: x` and `feat(scope)!: x` are both breaking; `feat!(scope): x` is the
+// same intent and must not silently read as routine.
+const SUBJECT = /^(?<type>[a-z]+)(?<bang1>!)?(?:\([^)]*\))?(?<bang2>!)?:/;
 
 function firstLine(message: string): string {
   return message.split("\n", 1)[0]?.trim() ?? "";
@@ -111,7 +113,7 @@ function firstLine(message: string): string {
  */
 export function isBreaking(commit: Commit): boolean {
   const match = SUBJECT.exec(firstLine(commit.message));
-  if (match?.groups?.bang === "!") return true;
+  if (match?.groups?.bang1 === "!" || match?.groups?.bang2 === "!") return true;
   return /^BREAKING[ -]CHANGE:/m.test(commit.message);
 }
 

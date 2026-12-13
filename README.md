@@ -2,9 +2,9 @@
 <a id="readme-top"></a>
 
 <div align="center">
-  <h1>Rill Framework</h1>
+  <h1>Rill</h1>
   <p><strong>Agent engineering workflow shaped by Owner preferences.</strong></p>
-  <p><a href="https://github.com/hughzadora/rill-framework/releases"><img src="https://img.shields.io/badge/version-0.5.2-blue" alt="Version 0.5.2 from the declared version source" /></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill-framework/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill-framework/release.yml?label=release+workflow" alt="Release workflow status for hughzadora/rill-framework" /></a> <a href="https://github.com/hughzadora/rill-framework/releases/tag/v0.5.2"><img src="https://img.shields.io/github/v/release/hughzadora/rill-framework?label=GitHub+release" alt="GitHub Release for declared version 0.5.2; the image shows the latest release; not an npm publication claim" /></a> <a href="#getting-started"><img src="https://img.shields.io/badge/platform-Claude_Code_%7C_OMP_%7C_Codex_catalog-blue" alt="Declared platforms: Claude Code, OMP, Codex catalog" /></a></p>
+  <p><a href="https://github.com/hughzadora/rill-framework/releases"><img src="https://img.shields.io/badge/version-0.6.0-blue" alt="Version 0.6.0 from the declared version source" /></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill-framework/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill-framework/release.yml?label=release+workflow" alt="Release workflow status for hughzadora/rill-framework" /></a> <a href="https://github.com/hughzadora/rill-framework/releases/tag/v0.6.0"><img src="https://img.shields.io/github/v/release/hughzadora/rill-framework?label=GitHub+release" alt="GitHub Release for declared version 0.6.0; the image shows the latest release; not an npm publication claim" /></a> <a href="#getting-started"><img src="https://img.shields.io/badge/platform-Claude_Code_%7C_OMP_%7C_Codex_catalog-blue" alt="Declared platforms: Claude Code, OMP, Codex catalog" /></a></p>
   <p><a href="https://github.com/hughzadora/rill-framework/issues">Report a bug or request a feature</a></p>
 </div>
 
@@ -12,11 +12,11 @@
 
 Rill is a selected-session engineering workflow for agents, shaped by the Owner's preferences and executed with the independently installed pstack. It favors local verification, autonomous delivery, and letting code do the talking.
 
-**Status:** Experimental, version 0.5.2.
+**Status:** Experimental, version 0.6.0.
 
 ## Features
 
-Rill provides agent workflow skills, Owner Policy, engineering standards, and quality guidance. Its README compiler and release tooling support the workflow. pstack is installed and maintained separately.
+Rill provides agent workflow skills, Owner Policy, engineering standards, and quality guidance, shipped as an isolated native plugin under [plugins/rill](plugins/rill). Its README compiler and release tooling support the workflow. pstack is installed and maintained separately.
 
 ## Getting Started
 
@@ -24,14 +24,14 @@ Install Rill from your host's plugin marketplace. Install [pstack](https://githu
 
 ```sh
 claude plugin marketplace add hughzadora/rill-framework
-claude plugin install rill-framework@rill-framework
+claude plugin install rill@rill
 omp plugin marketplace add hughzadora/rill-framework
-omp plugin install rill-framework@rill-framework
+omp plugin install rill@rill
 ```
 
 ## Usage
 
-In Claude Code, enter `/rill-framework:rill` to activate Rill for the current directory and session. `/rill-framework:rill-stop` stops it for that session. `/rill-framework:rill-opt-in` opts the directory into new sessions; `/rill-framework:rill-opt-in off` revokes it. Rill chooses and advances the applicable workflow responsibilities automatically. Follow the installed pstack guidance at the point of need.
+In Claude Code, enter `/rill:rill` to activate Rill for the current directory and session. `/rill:rill-stop` stops it for that session. `/rill:rill-opt-in` opts the directory into new sessions; `/rill:rill-opt-in off` revokes it. Rill chooses and advances the applicable workflow responsibilities automatically. Follow the installed pstack guidance at the point of need.
 
 ## Development
 
@@ -58,7 +58,7 @@ bun run readme:build:package
 
 ## Project Structure
 
-Start with the [Rill activation and routing skills](skills/rill/SKILL.md) and [Owner Policy](skills/rill/references/owner-policy.md). Use the compiler package only when working on README generation.
+Start with the [Rill activation and routing skills](plugins/rill/skills/rill/SKILL.md) and [Owner Policy](plugins/rill/skills/rill/references/owner-policy.md). Use the compiler package only when working on README generation.
 
 ## Contributing
 

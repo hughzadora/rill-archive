@@ -82,7 +82,7 @@ function remoteBranchMatchesVersion(
 }
 
 /** The paths a bump writes; a release must never fold in unrelated edits. */
-const RELEASE_WRITES = ["plugin.json", ".claude-plugin/plugin.json", "packages/rill-compiler/package.json", "bun.lock", "README.md", "packages/rill-compiler/README.md"] as const;
+const RELEASE_WRITES = ["plugin.json", "plugins/rill/.claude-plugin/plugin.json", "packages/rill-compiler/package.json", "bun.lock", "README.md", "packages/rill-compiler/README.md"] as const;
 
 /**
  * The body the release automation uses for its version pull request.
@@ -116,9 +116,19 @@ function restore(saved: Map<string, Buffer> | null, root: string): void {
   for (const [path, bytes] of saved ?? []) writeFileSync(join(root, path), bytes);
 }
 
-/** Latest release tag (`vX.Y.Z`) reachable from HEAD, or null. */
+/**
+ * Latest release tag (`vX.Y.Z`), or null.
+ *
+ * The latest release is a repository-wide fact, not a fact about the current
+ * branch's ancestry. `test` allocates versions while `main` publishes them, so
+ * a release tag points at a promotion commit on `main` that is never an
+ * ancestor of `test`. Filtering tags by `--merged HEAD` would therefore hide
+ * the newest release from the allocating branch and misread its version as the
+ * one before. Release tags are created only by this automation on `main`, so
+ * the highest version is the latest release wherever it runs.
+ */
 function latestReleaseTag(git: Git): string | null {
-  const tags = git(["tag", "--list", "v*", "--merged", "HEAD", "--sort=-v:refname"])
+  const tags = git(["tag", "--list", "v*", "--sort=-v:refname"])
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => /^v\d+\.\d+\.\d+$/.test(line));

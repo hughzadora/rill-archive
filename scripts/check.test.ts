@@ -22,7 +22,7 @@ const ROOT = join(import.meta.dir, "..");
 const readJson = (p: string) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 
 const canonical = readJson(CANONICAL_MANIFEST) as Record<string, unknown>;
-const mirror = readJson(".claude-plugin/plugin.json") as Record<string, unknown>;
+const mirror = readJson("plugins/rill/.claude-plugin/plugin.json") as Record<string, unknown>;
 const claudeMarket = readJson(".claude-plugin/marketplace.json") as Record<string, unknown>;
 const agentsMarket = readJson(".agents/plugins/marketplace.json") as Record<string, unknown>;
 
@@ -397,10 +397,10 @@ describe("manifest consistency", () => {
     const results = checkManifests({
       ...manifests,
       ".claude-plugin/marketplace.json": {
-        name: "rill-framework",
+        name: "rill",
         plugins: [
-          { name: "rill-framework", description: canonical.description },
-          { name: "rill-framework", description: "stale" },
+          { name: canonical.name, description: canonical.description },
+          { name: canonical.name, description: "stale" },
         ],
       },
     });
@@ -433,8 +433,8 @@ describe("manifest consistency", () => {
       const results = checkManifests({
         ...manifests,
         ".claude-plugin/marketplace.json": {
-          name: "rill-framework",
-          plugins: [{ name: "rill-framework", description: canonical.description, source }],
+          name: "rill",
+          plugins: [{ name: canonical.name, description: canonical.description, source }],
         },
       });
       expect(results.every((r) => r.ok)).toBe(true);
@@ -487,8 +487,8 @@ describe("manifest consistency", () => {
     const results = checkManifests({
       ...manifests,
       ".agents/plugins/marketplace.json": {
-        name: "rill-framework",
-        plugins: [{ name: "rill-framework", source: { source: "local", path: "./" } }],
+        name: "rill",
+        plugins: [{ name: canonical.name, source: { source: "local", path: "./" } }],
       },
     });
     expect(results.some((r) => !r.ok && r.message.includes("omits policy"))).toBe(true);
@@ -499,10 +499,10 @@ describe("manifest consistency", () => {
     const results = checkManifests({
       ...manifests,
       ".agents/plugins/marketplace.json": {
-        name: "rill-framework",
+        name: "rill",
         plugins: [
           {
-            name: "rill-framework",
+            name: canonical.name,
             source: { source: "local", path: "./" },
             policy: { installation: "SOMETIMES", authentication: "ON_INSTALL" },
             category: "Development",
@@ -529,7 +529,7 @@ describe("manifest consistency", () => {
   test("reject an empty catalog", () => {
     const results = checkManifests({
       ...manifests,
-      ".claude-plugin/marketplace.json": { name: "rill-framework", plugins: [] },
+      ".claude-plugin/marketplace.json": { name: "rill", plugins: [] },
     });
     expect(results.some((r) => !r.ok && r.message.includes("no plugin entry"))).toBe(true);
   });
@@ -537,7 +537,7 @@ describe("manifest consistency", () => {
   test("reject a plugins value that is not an array", () => {
     const results = checkManifests({
       ...manifests,
-      ".claude-plugin/marketplace.json": { name: "rill-framework", plugins: {} },
+      ".claude-plugin/marketplace.json": { name: "rill", plugins: {} },
     });
     expect(results.some((r) => !r.ok && r.message.includes("not an array"))).toBe(true);
   });
@@ -646,35 +646,35 @@ describe("links", () => {
 
   test("reject a missing relative target", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: "[gone](references/nope.md)" },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: "[gone](references/nope.md)" },
     ]);
     expect(results.some((r) => !r.ok && r.message.includes("missing"))).toBe(true);
   });
 
   test("reject a missing heading anchor", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: "[bad](references/principles.md#no-such-heading)" },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: "[bad](references/principles.md#no-such-heading)" },
     ]);
     expect(results.some((r) => !r.ok && r.message.includes("missing anchor"))).toBe(true);
   });
 
   test("ignore links inside fenced code", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: "```\n[gone](references/nope.md)\n```\n" },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: "```\n[gone](references/nope.md)\n```\n" },
     ]);
     expect(results.every((r) => r.ok)).toBe(true);
   });
 
   test("accept an external URL without fetching it", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: "[up](https://example.com/none)" },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: "[up](https://example.com/none)" },
     ]);
     expect(results.every((r) => r.ok)).toBe(true);
   });
 
   test("reject a titled link to a missing target", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: '[gone](references/nope.md "Title")' },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: '[gone](references/nope.md "Title")' },
     ]);
     expect(results.some((r) => !r.ok && r.message.includes("references/nope.md"))).toBe(true);
   });
@@ -682,7 +682,7 @@ describe("links", () => {
   test("reject a reference-style link whose definition is missing a file", () => {
     const results = checkLinks([
       {
-        path: "skills/rill/SKILL.md",
+        path: "plugins/rill/skills/rill/SKILL.md",
         text: "[text][ref]\n\n[ref]: references/nope.md\n",
       },
     ]);
@@ -691,49 +691,49 @@ describe("links", () => {
 
   test("reject an HTML anchor to a missing target", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: '<a href="references/nope.md">x</a>' },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: '<a href="references/nope.md">x</a>' },
     ]);
     expect(results.some((r) => !r.ok && r.message.includes("references/nope.md"))).toBe(true);
   });
 
   test("keep balanced parentheses inside a destination", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: "[x](references/foo(bar).md)" },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: "[x](references/foo(bar).md)" },
     ]);
     expect(results.some((r) => !r.ok && r.message.includes("foo(bar).md"))).toBe(true);
   });
 
   test("ignore links inside inline code", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: "`[gone](references/nope.md)`\n" },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: "`[gone](references/nope.md)`\n" },
     ]);
     expect(results.every((r) => r.ok)).toBe(true);
   });
 
   test("ignore links inside indented code", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: "Text\n\n    [gone](references/nope.md)\n" },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: "Text\n\n    [gone](references/nope.md)\n" },
     ]);
     expect(results.every((r) => r.ok)).toBe(true);
   });
 
   test("ignore links inside tilde fences", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: "~~~\n[gone](references/nope.md)\n~~~\n" },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: "~~~\n[gone](references/nope.md)\n~~~\n" },
     ]);
     expect(results.every((r) => r.ok)).toBe(true);
   });
 
   test("resolve an angle-bracket destination", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: "[x](<references/nope.md>)" },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: "[x](<references/nope.md>)" },
     ]);
     expect(results.some((r) => !r.ok && r.message.includes("references/nope.md"))).toBe(true);
   });
 
   test("check a link indented under a list item", () => {
     const results = checkLinks([
-      { path: "skills/rill/SKILL.md", text: "- item\n\n    [gone](references/nope.md)\n" },
+      { path: "plugins/rill/skills/rill/SKILL.md", text: "- item\n\n    [gone](references/nope.md)\n" },
     ]);
     expect(results.some((r) => !r.ok && r.message.includes("references/nope.md"))).toBe(true);
   });
@@ -849,29 +849,29 @@ describe("heading anchors", () => {
 
 describe("globExists", () => {
   test("matches a recursive ** pattern", () => {
-    expect(globExists("skills/**/SKILL.md")).toBe(true);
+    expect(globExists("plugins/rill/skills/**/SKILL.md")).toBe(true);
   });
 
   test("matches a single-segment wildcard", () => {
-    expect(globExists("skills/*/SKILL.md")).toBe(true);
+    expect(globExists("plugins/rill/skills/*/SKILL.md")).toBe(true);
   });
 
   test("requires a file when the pattern ends in a name", () => {
-    expect(globExists("skills/*")).toBe(false);
+    expect(globExists("plugins/rill/skills/*")).toBe(false);
   });
 
   test("does not crash on a missing subtree", () => {
     expect(globExists("nope/**")).toBe(false);
-    expect(globExists("skills/nope/*.md")).toBe(false);
+    expect(globExists("plugins/rill/skills/nope/*.md")).toBe(false);
   });
 
   test("matches an extension glob", () => {
-    expect(globExists("skills/rill/*.md")).toBe(true);
+    expect(globExists("plugins/rill/skills/rill/*.md")).toBe(true);
   });
 });
 
 describe("heritage register", () => {
-  const heritageSchema = readJson("skills/rill-heritage/references/register.schema.json") as object;
+  const heritageSchema = readJson("plugins/rill/skills/rill-heritage/references/register.schema.json") as object;
   const entry = (over: Record<string, unknown> = {}) => ({
     id: "demo",
     name: "demo",
@@ -893,7 +893,7 @@ describe("heritage register", () => {
   const exists = () => true;
 
   test("accept the real register", () => {
-    const data = readJson("skills/rill-heritage/references/register.json");
+    const data = readJson("plugins/rill/skills/rill-heritage/references/register.json");
     const results = checkHeritage(heritageSchema, data, exists);
     expect(results.every((r) => r.ok)).toBe(true);
   });
@@ -931,7 +931,7 @@ describe("heritage register", () => {
 
   test("reject a directory as an integration path", () => {
     expect(integrationExists(".")).toBe(false);
-    expect(integrationExists("skills")).toBe(false);
+    expect(integrationExists("plugins/rill/skills")).toBe(false);
     expect(integrationExists("plugin.json")).toBe(true);
   });
 

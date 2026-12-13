@@ -150,7 +150,12 @@ jobs:
           fi
 
       - name: Apply the plan (allocate on test, or tag the promoted release on main)
-        if: steps.ref.outputs.publish == 'true' && (steps.plan.outputs.action == 'bump-and-open-pr' || steps.plan.outputs.action == 'tag-and-release')
+        # Applying is not publishing. `test` must still write the version bump
+        # and open its pull request; only tagging and asset publication are
+        # gated on `publish`. The `tag-and-release` action is reached on `main`
+        # (test treats it as the expected pre-promotion end state and sets
+        # publish=false), so it stays behind `publish` as well.
+        if: steps.plan.outputs.action == 'bump-and-open-pr' || (steps.ref.outputs.publish == 'true' && steps.plan.outputs.action == 'tag-and-release')
         env:
           RILL_RELEASE_BASE: ${{ github.ref_name }}
           RILL_RELEASE_STATE: known
