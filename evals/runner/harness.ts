@@ -157,6 +157,12 @@ export interface SessionOptions {
   setup: string[];
   /** A JSON Schema the agent must answer with. */
   structured?: unknown;
+  /**
+   * Extra tools to pre-approve for this scenario, beyond the report tool and
+   * Bash. A scenario that measures a native host facility, such as the task
+   * tools, lists it here; an unlisted tool is denied in a headless session.
+   */
+  tools?: string[];
   /** Milliseconds before the session is killed. */
   timeoutMs: number;
   /** The cost ceiling for one session, in the CLI's own estimate. */
@@ -1355,7 +1361,7 @@ export async function runSession(options: SessionOptions): Promise<SessionOutcom
         timeoutMs: options.timeoutMs,
         maxBudgetUsd: options.maxBudgetUsd,
         mcpConfig: report.configPath,
-        allowedTools: [REPORT_TOOL_NAME, "Bash"],
+        allowedTools: [REPORT_TOOL_NAME, "Bash", ...(options.tools ?? [])],
       },
       {
         sandbox,

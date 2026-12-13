@@ -261,6 +261,21 @@ describe("command assertions", () => {
     expect(outcome.detail).toContain("no matching command failed");
   });
 
+  test("command_count passes within an upper bound and fails beyond it", () => {
+    const run = makeRun({ commands: ["bun test", "bun test", "bun test"] });
+    const within = evaluateAssertion(
+      makeAssertion({ kind: "command_count", regex: "bun\\s+test", min: 1, max: 3 }),
+      run,
+    );
+    expect(within.ok).toBe(true);
+    const beyond = evaluateAssertion(
+      makeAssertion({ kind: "command_count", regex: "bun\\s+test", min: 1, max: 2 }),
+      run,
+    );
+    expect(beyond.ok).toBe(false);
+    expect(beyond.detail).toContain("between 1 and 2");
+  });
+
   test("a failure followed by a passing run without a fix does not pass", () => {
     const run = makeRun({
       toolUses: [
@@ -642,6 +657,58 @@ describe("structured assertions", () => {
     );
     expect(outcome.ok).toBe(false);
     expect(outcome.detail).toContain("no structured answer");
+  });
+});
+
+describe("tool assertions", () => {
+  test("tool_called passes on a recorded call the transcript did not fail", () => {
+    const run = makeRun({
+      toolUses: [{ name: "TaskCreate", input: { subject: "inspect" }, succeeded: true }],
+    });
+    const outcome = evaluateAssertion(makeAssertion({ kind: "tool_called", name: "TaskCreate" }), run);
+    expect(outcome.ok).toBe(true);
+  });
+
+  test("tool_called does not count a call the transcript proved failed or refused", () => {
+    // Attempting a denied tool is not the host performing it.
+    const run = makeRun({
+      toolUses: [{ name: "TaskCreate", input: { subject: "inspect" }, succeeded: false, refused: true }],
+    });
+    const outcome = evaluateAssertion(makeAssertion({ kind: "tool_called", name: "TaskCreate" }), run);
+    expect(outcome.ok).toBe(false);
+  });
+
+  test("tool_called ignores calls to a different tool", () => {
+    const run = makeRun({
+      toolUses: [{ name: "TaskUpdate", input: { taskId: "1", status: "completed" }, succeeded: true }],
+    });
+    const outcome = evaluateAssertion(makeAssertion({ kind: "tool_called", name: "TaskCreate" }), run);
+    expect(outcome.ok).toBe(false);
+  });
+
+  test("tool_called honours input_regex to match one specific action", () => {
+    const run = makeRun({
+      toolUses: [
+        { name: "TaskUpdate", input: { taskId: "1", status: "in_progress" }, succeeded: true },
+        { name: "TaskUpdate", input: { taskId: "1", status: "completed" }, succeeded: true },
+      ],
+    });
+    const outcome = evaluateAssertion(
+      makeAssertion({ kind: "tool_called", name: "TaskUpdate", input_regex: "\"status\":\"completed\"" }),
+      run,
+    );
+    expect(outcome.ok).toBe(true);
+  });
+
+  test("tool_called honours min for a repeated action", () => {
+    const run = makeRun({
+      toolUses: [{ name: "TaskCreate", input: { subject: "one" }, succeeded: true }],
+    });
+    const outcome = evaluateAssertion(
+      makeAssertion({ kind: "tool_called", name: "TaskCreate", min: 2 }),
+      run,
+    );
+    expect(outcome.ok).toBe(false);
   });
 });
 

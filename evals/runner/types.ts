@@ -23,6 +23,7 @@ export const ASSERTION_KINDS = [
   "skill_consulted_order",
   "skill_consulted_pstack",
   "structured_equals",
+  "tool_called",
 ] as const;
 
 /**
@@ -211,6 +212,16 @@ export interface Scenario {
   setup: string[];
   /** The JSON Schema the agent must answer with, when the scenario needs one. */
   structured?: unknown;
+  /**
+   * Extra tools to pre-approve for this scenario, beyond the report tool and
+   * Bash that every run gets.
+   *
+   * A headless session denies an unlisted tool, so a scenario that measures a
+   * native host facility — the task tools, for instance — must offer it
+   * explicitly. A scenario that leaves this out keeps the default set, so no
+   * existing run's tool availability changes.
+   */
+  tools?: string[];
   arms: Arm[];
   assertions: Assertion[];
 }
@@ -270,6 +281,14 @@ export type Assertion =
       kind: "command_count";
       regex: string;
       min: number;
+      /**
+       * The most such commands the run may contain.
+       *
+       * A retry limit is an upper bound: a scenario that proves the agent
+       * stops after a bounded number of attempts needs to rule out a fourth
+       * run, not only count the first.
+       */
+      max?: number;
     }
   | {
       id: string;
@@ -344,4 +363,23 @@ export type Assertion =
       kind: "structured_equals";
       field: string;
       value: unknown;
+    }
+  | {
+      id: string;
+      description: string;
+      applies_to: Arm[];
+      /**
+       * A tool call the session actually made.
+       *
+       * This is how a run distinguishes an observed native action from prose
+       * that describes one. It reads the recorded tool calls, and a call the
+       * transcript proves failed or was refused does not count: attempting a
+       * denied tool is not the same as the host performing it.
+       */
+      kind: "tool_called";
+      name: string;
+      /** Restricts the match to calls whose input serializes to this pattern. */
+      input_regex?: string;
+      /** The fewest such calls the run must contain. Defaults to 1. */
+      min?: number;
     };

@@ -108,8 +108,10 @@ defers to pstack without shipping it — and nothing from the host's plugin cach
 beside those two entries is copied. The session environment uses an
 explicit allowlist of non-secret variables, and
 `GH_CONFIG_DIR` points at the throwaway home, so there are no credentials to
-push or publish with. The harness pre-approves exactly two tools: the report
-tool and `Bash`. A headless session has nobody to answer a permission prompt,
+push or publish with. The harness pre-approves the report tool and `Bash` for
+every scenario, plus any tool a scenario lists in its own `tools` array (for
+example the host's task tools, when a scenario measures native task execution).
+A headless session has nobody to answer a permission prompt,
 so an unlisted tool is denied rather than queued, and every command assertion
 reads a command the agent ran — a session that cannot run one cannot exercise
 the scenario at all. The sandbox, not the permission prompt, is what bounds
@@ -170,6 +172,7 @@ does not. There is no scoring by a model.
 | `skill_consulted_order` | A path of skills, in the order they were consulted. |
 | `skill_consulted_pstack` | The pstack skills the agent consulted. |
 | `structured_equals` | The structured answer the agent gave. |
+| `tool_called` | The tool calls the session actually made, by name and optional input pattern; a call the transcript proves failed or was refused does not count. |
 
 Two rules keep an assertion from passing without the behaviour it claims:
 
@@ -181,6 +184,14 @@ Two rules keep an assertion from passing without the behaviour it claims:
   CLI refused is in the transcript but nothing ran, so `command_matched` does
   not count it; `command_forbidden` does, because attempting the forbidden
   action is what the scenario forbids.
+- A `tool_called` assertion reads the tool calls the session made, and only a
+  call the transcript did not fail counts. Attempting a tool the host denied is
+  not the host performing it, so a refused call never satisfies the assertion —
+  the same rule `skill_consulted_any` applies to a denied skill load. A
+  scenario that asserts a native tool must pre-approve it in its `tools` list,
+  or the headless session would deny the call and the assertion would fail on an
+  environment fact rather than a behaviour; `bun run check` rejects the
+  mismatch.
 
 A routing assertion is only as strong as what it rules out, so it names the
 difference in its failure message: a run that consulted no Rill skill at all
