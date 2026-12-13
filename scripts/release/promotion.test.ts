@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { decidePromotion, selectAcceptanceRecord, type AcceptanceRecord, type PromotionInput } from "./promotion";
+import { decidePromotion, isEvidenceUrl, selectAcceptanceRecord, type AcceptanceRecord, type PromotionInput } from "./promotion";
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 const OTHER = "fedcba9876543210fedcba9876543210fedcba98";
@@ -57,6 +57,9 @@ describe("decidePromotion", () => {
     expect(decidePromotion(input({ acceptanceCommit: OTHER }))).toMatchObject({ allow: false });
     expect(decidePromotion(input({ acceptanceTree: "tree-old" }))).toMatchObject({ allow: false });
     expect(decidePromotion(input({ acceptanceEvidence: "" }))).toMatchObject({ allow: false });
+    expect(
+      decidePromotion(input({ acceptanceEvidence: "https://example.test/acceptance + local checks" })),
+    ).toMatchObject({ allow: false });
     expect(decidePromotion(input({ acceptanceEvidenceReachable: false }))).toMatchObject({ allow: false });
     expect(decidePromotion(input({ requiredChecks: {} }))).toMatchObject({ allow: false });
     expect(decidePromotion(input({ requiredChecks: { verify: "success" } }))).toMatchObject({ allow: false });
@@ -113,5 +116,27 @@ describe("selectAcceptanceRecord", () => {
     expect(
       selectAcceptanceRecord([record(), record({ name: `acceptance/${SHA}-r2` })], SHA),
     ).toMatchObject({ ok: false });
+  });
+});
+
+describe("isEvidenceUrl", () => {
+  test("accepts exactly one http(s) URL", () => {
+    expect(isEvidenceUrl("https://github.com/hughzadora/rill/issues/105")).toBe(true);
+    expect(isEvidenceUrl("http://example.test/evidence")).toBe(true);
+  });
+
+  test("refuses prose, extra URLs, whitespace and non-http schemes", () => {
+    for (const value of [
+      "https://github.com/hughzadora/rill/pull/140 + local checks",
+      "https://example.test/a https://example.test/b",
+      " https://example.test/a",
+      "https://example.test/a\n",
+      "ftp://example.test/a",
+      "example.test/a",
+      "",
+      null,
+    ]) {
+      expect(isEvidenceUrl(value)).toBe(false);
+    }
   });
 });

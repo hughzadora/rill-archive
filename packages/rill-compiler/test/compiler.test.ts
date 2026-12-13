@@ -102,6 +102,37 @@ test("install, run, check, test, and build commands all render", () => {
   }
 });
 
+test("does not duplicate install commands already grouped in Getting Started", () => {
+  const project = input();
+  project.commands.install = ["bun install", "bunx setup-hooks"];
+  project.sections["getting-started"] = `### Install\n\n\`\`\`sh\nbun install\nbunx setup-hooks\n\`\`\``;
+  const readme = render(project, repo());
+  expect(readme.match(/bun install/g)).toHaveLength(1);
+  expect(readme.match(/bunx setup-hooks/g)).toHaveLength(1);
+});
+
+test("does not suppress install commands mentioned only in comments or non-shell blocks", () => {
+  const project = input();
+  project.commands.install = ["bun install"];
+  project.sections["getting-started"] = `<!-- bun install -->\n\n\`\`\`text\nbun install\n\`\`\``;
+  const readme = render(project, repo());
+  expect(readme.match(/bun install/g)).toHaveLength(3);
+  expect(readme).toContain(`\`\`\`sh\nbun install\n\`\`\``);
+});
+
+test.each([
+  "<!-- ```sh\nbun install\n``` -->",
+  "<!--\n```sh\nbun install\n```\n-->",
+  "````text\n```sh\nbun install\n```\n````",
+])("does not suppress install commands in comments or nested fences: %s", (prose) => {
+  const project = input();
+  project.commands.install = ["bun install"];
+  project.sections["getting-started"] = prose;
+  const readme = render(project, repo());
+  expect(readme.match(/bun install/g)).toHaveLength(2);
+  expect(readme).toContain(`\n\`\`\`sh\nbun install\n\`\`\``);
+});
+
 test("schema v2 rejects v1, configurable headings and non-root or duplicate outputs", () => {
   const project = input();
   const schema = loadSchema(PACKAGE_ROOT);

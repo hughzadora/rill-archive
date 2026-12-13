@@ -4,38 +4,79 @@
 <div align="center">
   <h1>Rill</h1>
   <p><strong>Agent engineering workflow shaped by Owner preferences.</strong></p>
-  <p><a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.7.1-blue" alt="Version 0.7.1 from the declared version source" /></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/release.yml?label=release+workflow" alt="Release workflow status for hughzadora/rill" /></a> <a href="https://github.com/hughzadora/rill/releases/tag/v0.7.1"><img src="https://img.shields.io/github/v/release/hughzadora/rill?label=GitHub+release" alt="GitHub Release for declared version 0.7.1; the image shows the latest release; not an npm publication claim" /></a> <a href="#getting-started"><img src="https://img.shields.io/badge/platform-Claude_Code_%7C_OMP_%7C_Codex_catalog-blue" alt="Declared platforms: Claude Code, OMP, Codex catalog" /></a></p>
+  <p><a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.7.2-blue" alt="Version 0.7.2 from the declared version source" /></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/release.yml?label=release+workflow" alt="Release workflow status for hughzadora/rill" /></a> <a href="https://github.com/hughzadora/rill/releases/tag/v0.7.2"><img src="https://img.shields.io/github/v/release/hughzadora/rill?label=GitHub+release" alt="GitHub Release for declared version 0.7.2; the image shows the latest release; not an npm publication claim" /></a> <a href="#getting-started"><img src="https://img.shields.io/badge/platform-Claude_Code_%7C_OMP_%7C_Codex_catalog-blue" alt="Declared platforms: Claude Code, OMP, Codex catalog" /></a></p>
   <p><a href="https://github.com/hughzadora/rill/issues">Report a bug or request a feature</a></p>
 </div>
 
 ## Overview
 
-Rill is a selected-session engineering workflow for agents, shaped by the Owner's preferences and executed with the independently installed pstack. It favors local verification, autonomous delivery, and letting code do the talking.
+Rill is a host-native agent plugin for selected-session engineering workflows. It supplies Skills, Claude Code lifecycle Hooks, Owner Policy, workflow routing, and verification guidance; pstack and supporting compiler tools are installed separately.
 
-**Status:** Experimental, version 0.7.1.
+**Status:** Experimental, version 0.7.2.
 
 ## Features
 
-Rill provides agent workflow skills, Owner Policy, engineering standards, and quality guidance, shipped as an isolated native plugin under [plugins/rill](plugins/rill). Its README compiler and release tooling support the workflow. pstack is installed and maintained separately.
+Rill ships as one native plugin at [plugins/rill](plugins/rill): 16 Skills and five Claude Code lifecycle Hooks for session activation, workflow routing, bounded review, native task tracking, verification and safe worktree practice. Rill does not run tasks, replace the host's native Todo, or keep its own task database. [pstack](https://github.com/cursor/plugins/tree/main/pstack) is separate upstream guidance installed independently. [Rill Starter](https://github.com/hughzadora/rill-starter) is a separate starting point for consumer projects. The [rill-compiler and rill-quality tools](packages/rill-compiler/README.md) ship as separate GitHub Release downloads and are not part of the plugin install.
 
 ## Getting Started
 
-Install Rill from your host's plugin marketplace. Install [pstack](https://github.com/cursor/plugins/tree/main/pstack) separately. Rill lifecycle hooks support Claude Code. Other hosts can use their native Rill skill entry where available.
+### Prerequisites
+
+Claude Code provides the full Rill lifecycle; the plugin needs `sh` and Node.js for its hooks. OMP offers its own plugin marketplace flow, but Rill's hooks are Claude Code hooks and are not loaded by OMP. Codex catalog metadata is published, but Codex CLI installation and runtime behavior are unverified. Install pstack separately if you want its guidance.
+
+### Install for Claude Code
+
+Install the plugin from the marketplace, then start a new session so the hooks load. Installation, update, uninstall and reinstall were verified with Claude Code 2.1.346.
 
 ```sh
 claude plugin marketplace add hughzadora/rill
 claude plugin install rill@rill
+```
+
+### Install for OMP
+
+Use OMP's documented plugin marketplace flow instead of the Claude Code commands above; do not install through both hosts. The commands below are OMP's documented syntax, not a verified install for this release. After installing, run `/reload-plugins` so OMP exposes the plugin's skills and commands.
+
+```sh
 omp plugin marketplace add hughzadora/rill
 omp plugin install rill@rill
 ```
 
+### Updating and recovery
+
+Refresh the marketplace, update the plugin, then restart the session to apply the new version. To recover a broken install, uninstall and reinstall from the same marketplace; do not edit plugin caches by hand. Rill keeps no configuration of its own; per-session state lives in the host's plugin data directory.
+
+```sh
+claude plugin marketplace update rill
+claude plugin update rill@rill
+```
+
+```sh
+claude plugin uninstall rill@rill
+claude plugin install rill@rill
+```
+
 ## Usage
 
-In Claude Code, enter `/rill:rill` to activate Rill for the current directory and session. `/rill:rill-stop` stops it for that session. `/rill:rill-opt-in` opts the directory into new sessions; `/rill:rill-opt-in off` revokes it. Rill chooses and advances the applicable workflow responsibilities automatically. Follow the installed pstack guidance at the point of need.
+In Claude Code, invoke `/rill:rill` once for the current directory and session, then state the intended outcome and acceptance from an existing GitHub issue. For example: “Fix the incorrect port documented in README.md to match src/config.ts, add or update a regression check, and run the relevant tests. Prepare the change for review; do not push or open a PR.” Rill routes the work through the applicable skills and records multi-step progress in the host's native task list. `/rill:rill-stop` stops the session; `/rill:rill-opt-in` opts a directory into new sessions, and `/rill:rill-opt-in off` revokes it. In OMP, invoke the installed `rill` skill through OMP's skill entry (type `/skill:` to list installed skills) and make the same request.
 
 ## Development
 
-Run the repository's native checks and tests with the pinned toolchain.
+### Repository setup
+
+Use Bun 1.4.5, the version CI pins, and install dependencies from the frozen lockfile:
+
+```sh
+bun install --frozen-lockfile
+```
+
+### Generated documentation
+
+The root `README.md` renders from `rill-compiler.json`; the compiler package README renders from `packages/rill-compiler/rill-compiler.json`. Edit the input and rebuild; never edit a generated README. The Build command below rebuilds both, and `bun run check` fails on drift.
+
+### Validation
+
+Besides the Check and Test commands below, validate the plugin bundle the way a host does with `claude plugin validate . --strict`. Release planning is read-only: `bun run release:plan`.
 
 Check
 
@@ -58,11 +99,17 @@ bun run readme:build:package
 
 ## Project Structure
 
-Start with the [Rill activation and routing skills](plugins/rill/skills/rill/SKILL.md) and [Owner Policy](plugins/rill/skills/rill/references/owner-policy.md). Use the compiler package only when working on README generation.
+- `plugins/rill/` — the distributable plugin: Skills, Claude Code Hooks, manifests and license.
+- `plugins/rill/skills/rill/SKILL.md` — activation and routing entry point; `plugins/rill/skills/rill/references/` holds Owner Policy, verification tiers and shared engineering guidance.
+- `rill-compiler.json` — authoritative input for the generated root `README.md`.
+- `packages/rill-compiler/` — the separately released README compiler and quality tools; start with its [usage guide](packages/rill-compiler/README.md).
+- `packages/rill-compiler/fixtures/` — representative web, non-web and library inputs used by the acceptance tests.
+- `scripts/` — repository checks, metadata, README drift, rule fixtures and release automation.
+- `evals/` — deterministic routing scenarios and the isolated behavioral runner.
 
 ## Contributing
 
-Open or reuse a GitHub issue, make a focused branch, run relevant checks, and link the verified pull request. Use [private vulnerability reporting](SECURITY.md) for security issues.
+Open or reuse a GitHub issue, make a focused branch from `test`, run the relevant checks, and link the verified pull request. Use [private vulnerability reporting](SECURITY.md) for security issues.
 
 ## License
 
