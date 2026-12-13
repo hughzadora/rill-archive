@@ -3,7 +3,7 @@ pre-commit:
   parallel: true
   commands:
     lint:
-      glob: "*.{js,mjs,cjs,ts,tsx,json,jsonc,yml,yaml}"
+      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
       run: bun run oxlint {staged_files}
     format:
       glob: "*.{js,mjs,cjs,ts,tsx,json,jsonc,yml,yaml,md}"

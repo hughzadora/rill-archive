@@ -168,6 +168,17 @@ test("a shared hook uses the committing worktree's pinned Lefthook and config", 
     writeFileSync(join(worktreeB, "lefthook.yml"), productionConfig);
     const valid = git(worktreeB, ["commit", "--allow-empty", "-m", "test: valid hook message"]);
     expect(valid.status).toBe(0);
+
+    writeFileSync(join(worktreeB, "fixture.json"), '{"enabled":true}\n');
+    expect(git(worktreeB, ["add", "fixture.json"]).status).toBe(0);
+    const unformatted = git(worktreeB, ["commit", "-m", "test: reject unformatted JSON"]);
+    expect(unformatted.status).not.toBe(0);
+    expect(unformatted.stdout + unformatted.stderr).toContain("Format issues found");
+    writeFileSync(join(worktreeB, "fixture.json"), '{ "enabled": true }\n');
+    expect(git(worktreeB, ["add", "fixture.json"]).status).toBe(0);
+    const jsonOnly = git(worktreeB, ["commit", "-m", "test: accept formatted JSON"]);
+    if (jsonOnly.status !== 0) throw new Error(jsonOnly.stdout + jsonOnly.stderr);
+
     const invalid = git(worktreeB, ["commit", "--allow-empty", "-m", "invalid hook message"]);
     expect(invalid.status).not.toBe(0);
     expect(invalid.stdout + invalid.stderr).toContain("type-empty");
