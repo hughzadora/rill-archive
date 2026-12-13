@@ -119,9 +119,15 @@ jobs:
           set -euo pipefail
           case "${REF}" in
             refs/heads/test)
-              if [ "${ACTION}" != "bump-and-open-pr" ] && [ "${ACTION}" != "skip" ]; then
-                echo "::error::test may only allocate a version; ${ACTION} belongs on main"
+              # After a bump lands through its version PR, the planner sees the
+              # release commit and wants to tag. Tagging is main's job; treat
+              # it as the expected end state for this ref, not a failure.
+              if [ "${ACTION}" != "bump-and-open-pr" ] && [ "${ACTION}" != "skip" ] && [ "${ACTION}" != "tag-and-release" ]; then
+                echo "::error::test may only allocate a version; ${ACTION} is not a test action"
                 exit 1
+              fi
+              if [ "${ACTION}" = "tag-and-release" ]; then
+                echo "::notice::release commit integrated; tagging happens after promotion to main"
               fi
               ;;
             refs/heads/main)
@@ -134,7 +140,10 @@ jobs:
               exit 1
               ;;
           esac
-          if [ "${ACTION}" = "skip" ]; then
+          if [ "${REF}" = "refs/heads/test" ]; then
+            # No test push may tag or publish, whatever the planner decided.
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif [ "${ACTION}" = "skip" ]; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
