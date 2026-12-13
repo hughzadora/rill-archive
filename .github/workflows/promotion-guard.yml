@@ -1,0 +1,118 @@
+name: promotion-guard
+
+# A branch name is not an acceptance record. This workflow runs only on pull
+# requests into `main` and supplies a required status context to the branch
+# ruleset. It verifies the exact same-repository `test` head, the acceptance
+# tag created after independent review, tree identity, and the merged commit
+# shape. It never writes to git and never creates an acceptance tag.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: promotion-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  promotion-guard:
+    name: promotion-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main and test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Verify accepted promotion
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPOSITORY: ${{ github.repository }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main refs/heads/test:refs/remotes/origin/test
+          HEAD_TREE=$(git rev-parse 'refs/remotes/origin/test^{tree}')
+          MAIN_SHA=$(git rev-parse refs/remotes/origin/main)
+          MAIN_TREE=$(git rev-parse 'refs/remotes/origin/main^{tree}')
+          MERGE_BASE=$(git rev-parse refs/remotes/origin/main)
+          export MERGE_BASE
+          ACCEPTANCE_TAG="acceptance/${PR_HEAD_SHA}"
+          if ! git fetch --no-tags origin "refs/tags/${ACCEPTANCE_TAG}:refs/tags/${ACCEPTANCE_TAG}" 2>/dev/null; then
+            echo "::error::missing acceptance tag ${ACCEPTANCE_TAG}"
+            exit 1
+          fi
+          ACCEPTANCE_OBJECT=$(git rev-parse "${ACCEPTANCE_TAG}")
+          if [ "$(git cat-file -t "${ACCEPTANCE_OBJECT}")" != "tag" ]; then
+            echo "::error::acceptance record is not an annotated tag"
+            exit 1
+          fi
+          ACCEPTANCE_COMMIT=$(git rev-parse "${ACCEPTANCE_TAG}^{commit}")
+          MESSAGE=$(git tag -l --format='%(contents)' "${ACCEPTANCE_TAG}")
+          ACCEPTANCE_TREE=$(printf '%s\n' "${MESSAGE}" | sed -n 's/^Tree: //p' | tail -n 1)
+          EVIDENCE=$(printf '%s\n' "${MESSAGE}" | sed -n 's/^Evidence: //p' | tail -n 1)
+          EVIDENCE_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "${EVIDENCE}" || true)
+          export ACCEPTANCE_COMMIT ACCEPTANCE_TREE EVIDENCE
+          export ACCEPTANCE_EVIDENCE_REACHABLE=false
+          if [ "${EVIDENCE_STATUS}" = "200" ]; then
+            export ACCEPTANCE_EVIDENCE_REACHABLE=true
+          fi
+          CHECKS_JSON=$(gh api "repos/${REPOSITORY}/commits/${PR_HEAD_SHA}/check-runs" \
+            --jq '[.check_runs[] | select(.name=="verify" or .name=="analyze (javascript-typescript)") | {name,status,conclusion}]')
+          export CHECKS_JSON
+          RELEASE_COMMIT=$(git log --format='%s' "${MAIN_SHA}..${PR_HEAD_SHA}" | grep -E '^chore\(release\): v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          if [ -z "${RELEASE_COMMIT}" ]; then
+            RELEASE_COMMIT=$(git log --format='%s' -n 20 "${PR_HEAD_SHA}" | grep -E '^chore\(release\): v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          fi
+          export PR_BASE_REF="refs/heads/${PR_BASE_REF}"
+          export PR_HEAD_REF="refs/heads/${PR_HEAD_REF}"
+          export HEAD_TREE MAIN_TREE MAIN_SHA MERGE_BASE
+          export RELEASE_COMMIT_VERSION=""
+          if [ -n "${RELEASE_COMMIT}" ]; then
+            export RELEASE_COMMIT_VERSION="${RELEASE_COMMIT##* v}"
+          fi
+          export CHECKS_JSON
+          bun -e '
+            import { decidePromotion } from "./scripts/release/promotion.ts";
+            const env = process.env;
+            const decision = decidePromotion({
+              baseRef: env.PR_BASE_REF!,
+              headRef: env.PR_HEAD_REF!,
+              headRepository: env.PR_HEAD_REPO!,
+              repository: env.REPOSITORY!,
+              headSha: env.PR_HEAD_SHA!,
+              acceptanceCommit: env.ACCEPTANCE_COMMIT!,
+              acceptanceTree: env.ACCEPTANCE_TREE ?? null,
+              acceptanceEvidence: env.EVIDENCE ?? null,
+              acceptanceEvidenceReachable: env.ACCEPTANCE_EVIDENCE_REACHABLE === "true",
+              headTree: env.HEAD_TREE!,
+              mainTree: env.MAIN_TREE!,
+              mainTip: env.MAIN_SHA!,
+              mergeBase: env.MERGE_BASE!,
+              mergeHead: env.PR_HEAD_SHA!,
+              releaseCommitVersion: env.RELEASE_COMMIT_VERSION || null,
+              requiredChecks: (env.CHECKS_JSON ? JSON.parse(env.CHECKS_JSON) : []).reduce((acc: Record<string, string>, check: {name:string;status:string;conclusion:string|null}) => {
+                if (check.status !== "completed") return acc;
+                if (acc[check.name] === "success") return acc;
+                acc[check.name] = check.conclusion ?? "pending";
+                return acc;
+              }, {}),
+            });
+            console.log(JSON.stringify(decision, null, 2));
+            if (!decision.allow) process.exit(1);
+          '

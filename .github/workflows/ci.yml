@@ -1,9 +1,9 @@
 name: ci
 
-# Dual CI: pull requests into the default branch are verified in a clean Linux
-# container, so a green local run cannot come from an unpushed file, a phantom
-# dependency, or a stale generated document. Manual dispatch is the fallback
-# when a local terminal is unavailable or its environment is suspect.
+# Dual CI: pull requests into either permanent branch are verified in a clean
+# Linux container, so a green local run cannot come from an unpushed file, a
+# phantom dependency, or a stale generated document. Manual dispatch is the
+# fallback when a local terminal is unavailable or its environment is suspect.
 #
 # Cost discipline (GitHub Actions minutes are finite):
 #   - Every job runs on `ubuntu-latest` (1x multiplier on public and private
@@ -16,41 +16,26 @@ name: ci
 #   - One tool version, not a matrix: the pinned Bun is the only version CI
 #     runs. A neighbouring version is not a safety net, so a failure on the
 #     pinned version is fixed rather than avoided by pinning an older one.
-#   - `paths-ignore` keeps documentation-only and asset-only edits from running
-#     at all, which is where most of a late-stage repository's commits go.
-#   - The security job's fastest path comes from its container image and from
-#     diff-aware scanning on pull requests, both free of extra install time.
-#
 # This workflow runs no deployment, no release, and no write to the repository:
 # `permissions` is read-only, the checkout is depth 1, and the only publishing
-# workflow remains `release.yml`, which runs on a push to `main`.
+# workflow remains `release.yml`, which runs on a push to `main`. Every PR into
+# either branch runs the same checks: a required check that is skipped by a
+# path filter would deadlock the protected branch instead of saving minutes.
 
 on:
+  # Both permanent integration branches need the same real checks. A task PR
+  # lands on `test`; only an accepted promotion lands on `main`. Excluding
+  # paths here would strand a PR whose required check never reports.
   pull_request:
-    branches: [main]
+    branches: [main, test]
     types: [opened, synchronize, reopened, ready_for_review, labeled]
-    paths-ignore:
-      # Documentation and assets that no check can refute. The generated
-      # READMEs and the input documents that drive them are NOT ignored:
-      # `bun run check` fails on a hand edit to a generated file, so excluding
-      # them here would remove the only automated guard on that invariant.
-      - "docs/**"
-      - "assets/**"
-      - "examples/**"
-      - "evals/fixtures/**"
-      - "**/*.png"
-      - ".agents/**"
-      - "skills/**"
-      - "**.md"
-      - "!README.md"
-      - "!packages/rill-compiler/README.md"
-      - "!rill-compiler.json"
-      - "!packages/rill-compiler/rill-compiler.json"
   workflow_dispatch:
   push:
-    # Release tags only: a security scan of what is actually published is worth
-    # its minutes, while every other push to main is already covered by the
-    # pull request that carried it. A tag push is one cheap run per release.
+    # The integrated tip of each permanent branch is the candidate that may be
+    # promoted or released; checks on a task PR's head do not report on the
+    # merge commit created when that PR lands.
+    branches: [main, test]
+    # A tag push is one cheap security scan per published version.
     tags:
       - "v*"
 
