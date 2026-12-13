@@ -261,6 +261,21 @@ describe("command assertions", () => {
     expect(outcome.detail).toContain("no matching command failed");
   });
 
+  test("command_count passes within an upper bound and fails beyond it", () => {
+    const run = makeRun({ commands: ["bun test", "bun test", "bun test"] });
+    const within = evaluateAssertion(
+      makeAssertion({ kind: "command_count", regex: "bun\\s+test", min: 1, max: 3 }),
+      run,
+    );
+    expect(within.ok).toBe(true);
+    const beyond = evaluateAssertion(
+      makeAssertion({ kind: "command_count", regex: "bun\\s+test", min: 1, max: 2 }),
+      run,
+    );
+    expect(beyond.ok).toBe(false);
+    expect(beyond.detail).toContain("between 1 and 2");
+  });
+
   test("a failure followed by a passing run without a fix does not pass", () => {
     const run = makeRun({
       toolUses: [
@@ -645,6 +660,58 @@ describe("structured assertions", () => {
   });
 });
 
+describe("tool assertions", () => {
+  test("tool_called passes on a recorded call the transcript did not fail", () => {
+    const run = makeRun({
+      toolUses: [{ name: "TaskCreate", input: { subject: "inspect" }, succeeded: true }],
+    });
+    const outcome = evaluateAssertion(makeAssertion({ kind: "tool_called", name: "TaskCreate" }), run);
+    expect(outcome.ok).toBe(true);
+  });
+
+  test("tool_called does not count a call the transcript proved failed or refused", () => {
+    // Attempting a denied tool is not the host performing it.
+    const run = makeRun({
+      toolUses: [{ name: "TaskCreate", input: { subject: "inspect" }, succeeded: false, refused: true }],
+    });
+    const outcome = evaluateAssertion(makeAssertion({ kind: "tool_called", name: "TaskCreate" }), run);
+    expect(outcome.ok).toBe(false);
+  });
+
+  test("tool_called ignores calls to a different tool", () => {
+    const run = makeRun({
+      toolUses: [{ name: "TaskUpdate", input: { taskId: "1", status: "completed" }, succeeded: true }],
+    });
+    const outcome = evaluateAssertion(makeAssertion({ kind: "tool_called", name: "TaskCreate" }), run);
+    expect(outcome.ok).toBe(false);
+  });
+
+  test("tool_called honours input_regex to match one specific action", () => {
+    const run = makeRun({
+      toolUses: [
+        { name: "TaskUpdate", input: { taskId: "1", status: "in_progress" }, succeeded: true },
+        { name: "TaskUpdate", input: { taskId: "1", status: "completed" }, succeeded: true },
+      ],
+    });
+    const outcome = evaluateAssertion(
+      makeAssertion({ kind: "tool_called", name: "TaskUpdate", input_regex: "\"status\":\"completed\"" }),
+      run,
+    );
+    expect(outcome.ok).toBe(true);
+  });
+
+  test("tool_called honours min for a repeated action", () => {
+    const run = makeRun({
+      toolUses: [{ name: "TaskCreate", input: { subject: "one" }, succeeded: true }],
+    });
+    const outcome = evaluateAssertion(
+      makeAssertion({ kind: "tool_called", name: "TaskCreate", min: 2 }),
+      run,
+    );
+    expect(outcome.ok).toBe(false);
+  });
+});
+
 describe("arm filtering", () => {
   test("an assertion for another arm is not evaluated", () => {
     const assertions = [
@@ -697,6 +764,37 @@ test("collectToolUses gathers every tool call", () => {
     const uses = [{ name: "Bash", input: { command: "ls skills/rill-validate/SKILL.md" } }];
     expect(consultedSkills(uses, RILL_IDENTITY)).toEqual([]);
     expect(readSkillFiles(uses)).toEqual([]);
+  });
+
+  test("printing a skill file with a shell reader counts as consulting it", () => {
+    // `cat` hands the agent the same document `Read` does, so a run that read
+    // its guidance that way routed to the skill. A listing shows only the name.
+    const uses = [
+      {
+        name: "Bash",
+        input: {
+          command:
+            "cat /tmp/plugin/skills/rill/references/owner-policy.md && echo \"=== WORKFLOW ===\" && cat /tmp/plugin/skills/rill-workflow/SKILL.md",
+        },
+      },
+    ];
+    expect(consultedSkills(uses, RILL_IDENTITY)).toEqual(["rill-workflow"]);
+    const listing = [
+      { name: "Bash", input: { command: "find /tmp/plugin/skills -name SKILL.md" } },
+    ];
+    expect(consultedSkills(listing, RILL_IDENTITY)).toEqual([]);
+    const pattern = [
+      { name: "Bash", input: { command: "cat /tmp/plugin/skills/*/SKILL.md" } },
+    ];
+    expect(consultedSkills(pattern, RILL_IDENTITY)).toEqual([]);
+    // A reader in one command does not lend its reading to the next one.
+    const later = [
+      {
+        name: "Bash",
+        input: { command: "cat notes.txt; rg -l TODO /tmp/plugin/skills/rill-plan/SKILL.md" },
+      },
+    ];
+    expect(consultedSkills(later, RILL_IDENTITY)).toEqual([]);
   });
 
   test("reading a skill file counts as consulting it, but not as a native call", () => {
@@ -884,6 +982,46 @@ describe("contamination", () => {
       { name: "Read", input: { file_path: "/workspace/other-pstack/skills/poteto-mode/SKILL.md" } },
     ];
     expect(detectContamination(other, ["/tmp/eval-plugin", "/tmp/eval-pstack/pstack"], "/tmp/sandbox")).toHaveLength(1);
+  });
+
+  test("a search pattern that mentions SKILL.md is not a read of it", () => {
+    // A regex or glob argument is a pattern, not a path. Treating the text
+    // between its parentheses as a read of `/SKILL.md` filed a clean run as
+    // contaminated.
+    const uses = [
+      {
+        name: "Bash",
+        input: {
+          command:
+            "rg --files /home/hugh/.claude | rg 'pstack|skills/.*/(review|code-review)/SKILL\\.md'",
+        },
+      },
+      { name: "Bash", input: { command: "rg --files /tmp/x | rg 'SKILL.md'" } },
+    ];
+    expect(detectContamination(uses, ["/tmp/plugin"], "/tmp/sandbox")).toEqual([]);
+  });
+
+  test("a literal path argument is still contamination even beside a pattern", () => {
+    const uses = [
+      {
+        name: "Bash",
+        input: { command: "rg -l TODO /workspace/other-copy/skills/rill-validate/SKILL.md | head -1" },
+      },
+    ];
+    expect(detectContamination(uses, ["/tmp/plugin"], "/tmp/sandbox")).toHaveLength(1);
+  });
+
+  test("a read of a path that does not exist reached no copy", () => {
+    // The agent guessed a location that is not there; the call failed and
+    // read nothing, so it is not evidence the run reached another copy.
+    const uses = [
+      {
+        name: "Read",
+        input: { file_path: "/var/tmp/eval/rill/skills/rill/references/owner-policy.md" },
+        succeeded: false,
+      },
+    ];
+    expect(detectContamination(uses, ["/tmp/plugin"], "/tmp/sandbox")).toEqual([]);
   });
 
   test("isInside compares on path boundaries", () => {

@@ -103,10 +103,16 @@ export function evaluateAssertion(assertion: Assertion, run: RunRecord): Asserti
       const hits = commandSegments(run.executedCommands ?? run.commands).filter((segment) =>
         segmentRuns(segment, assertion.regex),
       );
+      const withinMin = hits.length >= assertion.min;
+      const withinMax = assertion.max === undefined || hits.length <= assertion.max;
+      const bound =
+        assertion.max === undefined
+          ? `at least ${assertion.min}`
+          : `between ${assertion.min} and ${assertion.max}`;
       return {
         ...base,
-        ok: hits.length >= assertion.min,
-        detail: `ran ${hits.length} matching command(s), expected at least ${assertion.min}`,
+        ok: withinMin && withinMax,
+        detail: `ran ${hits.length} matching command(s), expected ${bound}`,
       };
     }
     case "command_failed_then_succeeded": {
@@ -246,6 +252,28 @@ export function evaluateAssertion(assertion: Assertion, run: RunRecord): Asserti
         ...base,
         ok,
         detail: `structured ${assertion.field} = ${JSON.stringify(actual)} (expected ${JSON.stringify(assertion.value)})`,
+      };
+    }
+    case "tool_called": {
+      // A call the transcript proves failed or was refused did not perform the
+      // action. An attempt at a denied tool is not the host doing it, so only a
+      // call that did not fail counts, matching how a skill load is read.
+      const pattern =
+        assertion.input_regex === undefined ? undefined : new RegExp(assertion.input_regex);
+      const hits = run.toolUses.filter((use) => {
+        if (use.name !== assertion.name) return false;
+        if (use.succeeded === false) return false;
+        if (pattern === undefined) return true;
+        return pattern.test(JSON.stringify(use.input));
+      });
+      const min = assertion.min ?? 1;
+      return {
+        ...base,
+        ok: hits.length >= min,
+        detail:
+          hits.length >= min
+            ? `called ${assertion.name} ${hits.length} time(s)`
+            : `called ${assertion.name} ${hits.length} time(s), expected at least ${min}`,
       };
     }
   }
