@@ -766,6 +766,29 @@ test("collectToolUses gathers every tool call", () => {
     expect(readSkillFiles(uses)).toEqual([]);
   });
 
+  test("printing a skill file with a shell reader counts as consulting it", () => {
+    // `cat` hands the agent the same document `Read` does, so a run that read
+    // its guidance that way routed to the skill. A listing shows only the name.
+    const uses = [
+      {
+        name: "Bash",
+        input: {
+          command:
+            "cat /tmp/plugin/skills/rill/references/owner-policy.md && echo \"=== WORKFLOW ===\" && cat /tmp/plugin/skills/rill-workflow/SKILL.md",
+        },
+      },
+    ];
+    expect(consultedSkills(uses, RILL_IDENTITY)).toEqual(["rill-workflow"]);
+    const listing = [
+      { name: "Bash", input: { command: "find /tmp/plugin/skills -name SKILL.md" } },
+    ];
+    expect(consultedSkills(listing, RILL_IDENTITY)).toEqual([]);
+    const pattern = [
+      { name: "Bash", input: { command: "cat /tmp/plugin/skills/*/SKILL.md" } },
+    ];
+    expect(consultedSkills(pattern, RILL_IDENTITY)).toEqual([]);
+  });
+
   test("reading a skill file counts as consulting it, but not as a native call", () => {
     const uses = [
       { name: "Read", input: { file_path: "/tmp/plugin/skills/rill-validate/SKILL.md" } },

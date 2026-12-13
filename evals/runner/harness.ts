@@ -606,12 +606,38 @@ interface SkillIdentity {
 }
 
 /**
+ * The commands that print a file's contents to the session.
+ *
+ * `cat path/SKILL.md` gives the agent the same document a Read call would, and
+ * a run that read a skill that way has consulted it. A command that only names
+ * or lists the path — `ls`, `find`, `rg --files` — shows the name, not the
+ * guidance, so it is not a consultation.
+ */
+const CONTENT_READERS = new Set(["cat", "head", "tail", "sed", "awk", "less", "more", "bat", "nl"]);
+
+/** The SKILL.md paths a shell command printed, if it printed any. */
+export function shellSkillReads(command: string): string[] {
+  const words = shellWords(command);
+  const reader = words.findIndex((word) => CONTENT_READERS.has(word.replace(/^.*\//, "")));
+  if (reader === -1) return [];
+  const paths: string[] = [];
+  for (const word of words.slice(reader + 1)) {
+    // Stop at the next command: everything after it belongs to that command.
+    if (word === "&&" || word === "||" || word === ";" || word === "|") break;
+    if (!word.endsWith("/SKILL.md") || PATTERN_CHARACTERS.test(word)) continue;
+    paths.push(word);
+  }
+  return paths;
+}
+
+/**
  * Every skill load in the transcript, in order.
  *
- * Only a Skill call and a direct read of a SKILL.md load a skill. Listing a path
- * in a shell command does not, and a call the transcript marks as failed or
- * denied did not load anything. Repeats are kept so a return to an earlier
- * skill is not erased.
+ * A Skill call, a direct Read of a SKILL.md, and a shell command that printed
+ * one all load a skill: `cat` shows the agent the same document `Read` does.
+ * Merely listing a path in a command does not, and a call the transcript marks
+ * as failed or denied did not load anything. Repeats are kept so a return to an
+ * earlier skill is not erased.
  */
 function skillLoads(toolUses: ToolUse[]): SkillLoad[] {
   const loads: SkillLoad[] = [];
@@ -628,6 +654,14 @@ function skillLoads(toolUses: ToolUse[]): SkillLoad[] {
       const filePath = use.input.file_path;
       if (typeof filePath !== "string" || !filePath.endsWith("/SKILL.md")) continue;
       loads.push({ identifier: filePath, path: filePath, succeeded: use.succeeded });
+      continue;
+    }
+    if (use.name === "Bash") {
+      const command = use.input.command;
+      if (typeof command !== "string") continue;
+      for (const path of shellSkillReads(command)) {
+        loads.push({ identifier: path, path, succeeded: use.succeeded });
+      }
     }
   }
   return loads;
