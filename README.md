@@ -4,7 +4,7 @@
 <div align="center">
   <h1>Rill</h1>
   <p><strong>Agent engineering workflow shaped by Owner preferences.</strong></p>
-  <p><a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.7.1-blue" alt="Version 0.7.1 from the declared version source" /></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/release.yml?label=release+workflow" alt="Release workflow status for hughzadora/rill" /></a> <a href="https://github.com/hughzadora/rill/releases/tag/v0.7.1"><img src="https://img.shields.io/github/v/release/hughzadora/rill?label=GitHub+release" alt="GitHub Release for declared version 0.7.1; the image shows the latest release; not an npm publication claim" /></a> <a href="#getting-started"><img src="https://img.shields.io/badge/platform-Claude_Code_%7C_OMP_%7C_Codex_catalog-blue" alt="Declared platforms: Claude Code, OMP, Codex catalog" /></a></p>
+  <p><a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.7.2-blue" alt="Version 0.7.2 from the declared version source" /></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/release.yml?label=release+workflow" alt="Release workflow status for hughzadora/rill" /></a> <a href="https://github.com/hughzadora/rill/releases/tag/v0.7.2"><img src="https://img.shields.io/github/v/release/hughzadora/rill?label=GitHub+release" alt="GitHub Release for declared version 0.7.2; the image shows the latest release; not an npm publication claim" /></a> <a href="#getting-started"><img src="https://img.shields.io/badge/platform-Claude_Code_%7C_OMP_%7C_Codex_catalog-blue" alt="Declared platforms: Claude Code, OMP, Codex catalog" /></a></p>
   <p><a href="https://github.com/hughzadora/rill/issues">Report a bug or request a feature</a></p>
 </div>
 
@@ -12,7 +12,7 @@
 
 Rill is a host-native agent plugin for selected-session engineering workflows. It supplies Skills, Claude Code lifecycle Hooks, Owner Policy, workflow routing, and verification guidance; pstack and supporting compiler tools are installed separately.
 
-**Status:** Experimental, version 0.7.1.
+**Status:** Experimental, version 0.7.2.
 
 ## Features
 
