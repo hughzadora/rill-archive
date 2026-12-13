@@ -58,6 +58,14 @@ Use Lefthook (or the repository's native hook manager) and Commitlint for Conven
 
 Hooks improve consistency; they do not make a commit semantically atomic. Atomicity comes from coherent staging and a single-purpose commit. Never bypass a failing hook to land a change; fix the cause or narrow the check's scope correctly.
 
+## Commits and worktrees
+
+A commit is one coherent observable change, carrying its code, the definitions and callers it needs, any migration, and the focused tests for that change, so the intermediate tree stays usable and checkable and `git bisect` can land on it. Do not leave an unused forward definition or a half-wired integration for a later commit; split by observable change, not by file or by layer.
+
+The message follows Conventional Commits: a concise `type(scope): subject`, a short why/how only where it adds something the diff does not show, an optional `Refs #N`, and a `BREAKING CHANGE:` footer when the change breaks a consumer. Do not write a change diary, a generated assistant signature, or a restatement of the pull-request body. Let the native commitlint/hook and the project's existing tests judge the message; do not add subjective message policing on top.
+
+Keep one writer per worktree: a branch or worktree is written by one session at a time, and a second writer stops and reports rather than editing alongside. Before and after delegated parallel work, inspect `git worktree list`, the branches, the owning tasks, and `git status`. When a task completes, times out, is invalidated, or becomes obsolete, remove only its own clean, merged worktrees and merged refs, and prune stale metadata; leave dirty, locked, active, unmerged, or unknown-owner work in place and report where it can be recovered. Never force-delete, run a blanket `git clean`/`git reset`, or force-push a shared branch. Protect the permanent `test` and `main` branches. Reuse native Git commands and pstack's worktree-audit/cleanup guidance rather than a new manager.
+
 ## Browser verification
 
 - Keep Playwright available for meaningful UI and user-journey changes. Browser E2E is not part of the unconditional default path for work with no user-visible effect.
