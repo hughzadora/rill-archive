@@ -138,6 +138,7 @@ async function runScenario(
           setup: scenario.setup,
           structured: scenario.structured,
           tools: scenario.tools,
+          availableTools: scenario.availableTools,
           timeoutMs: options.timeoutMs,
           maxBudgetUsd: options.maxBudgetUsd,
         })

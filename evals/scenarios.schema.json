@@ -75,6 +75,12 @@
             "items": { "type": "string", "minLength": 1 },
             "description": "Extra tools to pre-approve for this scenario, beyond the report tool and Bash. A scenario that measures a native host facility lists it here; a headless session denies an unlisted tool."
           },
+          "availableTools": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 },
+            "description": "The built-in tools the host offers at all, when a scenario simulates a host without a facility. Unset leaves the host's default set; set, the session runs with only the named built-in tools, so an unnamed tool is absent rather than denied."
+          },
           "assertions": {
             "type": "array",
             "minItems": 1,

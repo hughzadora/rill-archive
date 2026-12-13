@@ -163,6 +163,13 @@ export interface SessionOptions {
    * tools, lists it here; an unlisted tool is denied in a headless session.
    */
   tools?: string[];
+  /**
+   * The built-in tools the host makes available at all, when a scenario needs
+   * to simulate a host without a facility. Unset leaves the host's default
+   * set; set, the session runs with only the named built-in tools, so a tool
+   * that is not named is absent rather than merely denied.
+   */
+  availableTools?: string[];
   /** Milliseconds before the session is killed. */
   timeoutMs: number;
   /** The cost ceiling for one session, in the CLI's own estimate. */
@@ -1384,6 +1391,7 @@ export async function runSession(options: SessionOptions): Promise<SessionOutcom
       options.model,
     ];
     if (options.effort !== undefined) argv.push("--effort", options.effort);
+    if (options.availableTools !== undefined) argv.push("--tools", ...options.availableTools);
     if (plugin) argv.push("--plugin-dir", plugin);
     // A second plugin directory, after the one under test: the Rill skills must
     // not depend on where pstack sits in the load order.

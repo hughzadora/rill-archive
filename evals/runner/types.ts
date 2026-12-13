@@ -222,6 +222,12 @@ export interface Scenario {
    * existing run's tool availability changes.
    */
   tools?: string[];
+  /**
+   * The built-in tools the host offers at all, when a scenario simulates a
+   * host without a facility. Unset leaves the host's default set; set, the
+   * session runs with only the named built-in tools.
+   */
+  availableTools?: string[];
   arms: Arm[];
   assertions: Assertion[];
 }
