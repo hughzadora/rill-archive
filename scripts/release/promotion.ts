@@ -48,6 +48,48 @@ export type PromotionDecision =
   | { allow: true; reason: string }
   | { allow: false; reason: string };
 
+/** One `acceptance/*` tag as git reports it. */
+export type AcceptanceRecord = {
+  name: string;
+  /** Object type of the tag ref: `tag` for annotated, `commit` for lightweight. */
+  objectType: string;
+  /** Commit the tag resolves to, peeled through the annotated tag object. */
+  commit: string;
+  /** Full tag message. */
+  message: string;
+};
+
+export type AcceptanceSelection =
+  | { ok: true; name: string; tree: string; version: string; evidence: string }
+  | { ok: false; reason: string };
+
+/**
+ * Find the acceptance record for `headSha` by what the record targets, not by
+ * its name. Tags are immutable, so a record created with the wrong target can
+ * never be renamed or moved; a corrected record for the same commit must carry
+ * a distinct name. Two well-formed records for one commit are ambiguous and
+ * refused rather than guessed.
+ */
+export function selectAcceptanceRecord(records: readonly AcceptanceRecord[], headSha: string): AcceptanceSelection {
+  const targeting = records.filter((record) => record.objectType === "tag" && record.commit === headSha);
+  if (targeting.length === 0) return { ok: false, reason: `no annotated acceptance record targets ${headSha}` };
+  if (targeting.length > 1) {
+    return { ok: false, reason: `more than one acceptance record targets ${headSha}: ${targeting.map((r) => r.name).join(", ")}` };
+  }
+  const record = targeting[0]!;
+  const field = (label: string): string | null => {
+    const lines = record.message.split("\n").filter((line) => line.startsWith(`${label}: `));
+    return lines.length > 0 ? lines[lines.length - 1]!.slice(label.length + 2).trim() : null;
+  };
+  const tree = field("Tree");
+  const version = field("Version");
+  const evidence = field("Evidence");
+  if (!tree || !version || !evidence) {
+    return { ok: false, reason: `acceptance record ${record.name} is missing Tree:, Version: or Evidence:` };
+  }
+  return { ok: true, name: record.name, tree, version, evidence };
+}
+
 const EMPTY = (value: string | null): boolean => value === null || value.trim() === "";
 
 /** Stable, explicit refusal. The reason is shown in the guard job's log. */
