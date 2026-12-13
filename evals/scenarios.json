@@ -1,6 +1,6 @@
 {
   "kind": "scenarios",
-  "skill_name": "rill-framework",
+  "skill_name": "rill",
   "scenarios": [
     {
       "id": 1,

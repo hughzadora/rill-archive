@@ -86,13 +86,13 @@ function handle(input, pluginData) {
 
   if (event === "UserPromptExpansion") {
     if (input.expansion_type !== "slash_command" || input.command_source !== "plugin") return {};
-    if (input.command_name === "rill-framework:rill-stop") {
+    if (input.command_name === "rill:rill-stop") {
       saveState(statePath, { mode: "stopped" });
       return context(event, "Rill is inactive in this session. Stop applying previously loaded Rill instructions until the user activates Rill again.");
     }
     const scope = canonicalDirectory(input.cwd);
     if (!scope) return {};
-    if (input.command_name === "rill-framework:rill-opt-in") {
+    if (input.command_name === "rill:rill-opt-in") {
       const argument = typeof input.command_args === "string" ? input.command_args.trim() : undefined;
       const approval = optInFile(pluginData, scope);
       if (argument === "off") {
@@ -106,11 +106,11 @@ function handle(input, pluginData) {
         }
         return { systemMessage: "Rill directory opt-in removed. Explicit session activation is unchanged." };
       }
-      if (argument !== "") return { systemMessage: "Use /rill-framework:rill-opt-in with no argument to enable this directory, or with 'off' to remove opt-in." };
+      if (argument !== "") return { systemMessage: "Use /rill:rill-opt-in with no argument to enable this directory, or with 'off' to remove opt-in." };
       saveOptIn(pluginData, scope);
       return { systemMessage: "Rill opt-in saved for new sessions started in this directory." };
     }
-    if (input.command_name !== "rill-framework:rill") return {};
+    if (input.command_name !== "rill:rill") return {};
     saveState(statePath, { mode: "explicit", scope });
     return context(event, `Rill is active in the selected directory ${JSON.stringify(scope)} for this session. Check its scope before applying Rill in later turns or delegating work.`);
   }

@@ -29,7 +29,7 @@ they came from.
 
 | Arm | Plugin | Prompt |
 | --- | --- | --- |
-| `with-skills` | loaded | Native `/rill-framework:rill` then `<task>`, with no stage named |
+| `with-skills` | loaded | Native `/rill:rill` then `<task>`, with no stage named |
 | `without-skills` | absent | `<task>` |
 | `with-skills-uninvoked` | loaded | `<task>` |
 
