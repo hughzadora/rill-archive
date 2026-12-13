@@ -4,7 +4,7 @@
     "name": "rill-compiler",
     "tagline": "Generate and check a canonical README from validated project data.",
     "description": "The compiler reads a schema-v2 configuration and consumer-owned manifests. It builds a root README offline with Bun.",
-    "repository": "hughzadora/rill-framework",
+    "repository": "hughzadora/rill",
     "badges": [
       {
         "kind": "version",
@@ -58,7 +58,7 @@
     "usage": "Create `rill-compiler.json` using the [input schema](src/schema/input.schema.json). Run the build after editing the input and use check in CI to detect drift.",
     "development": "Run the compiler test suite with `bun test`.",
     "project-structure": "`src/` validates project data and renders the README. `bin/` contains the CLIs and `fixtures/` contains example inputs.",
-    "contributing": "Report compiler defects and propose changes through the Framework GitHub repository.",
+    "contributing": "Report compiler defects and propose changes through the Rill GitHub repository.",
     "license": {
       "spdx": "MIT",
       "path": "../../LICENSE"

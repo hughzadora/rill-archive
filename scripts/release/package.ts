@@ -28,7 +28,7 @@ function run(command: string, args: string[], cwd: string): string {
 function downloadPublishedTarball(root: string, tag: string, dir: string): string {
   const version = tag.slice(1);
   try {
-    run("gh", ["release", "download", tag, "--repo", "hughzadora/rill-framework", "--dir", dir, "--pattern", `${PACKAGE_NAME}-${version}.tgz`, "--pattern", "SHA256SUMS"], root);
+    run("gh", ["release", "download", tag, "--repo", "hughzadora/rill", "--dir", dir, "--pattern", `${PACKAGE_NAME}-${version}.tgz`, "--pattern", "SHA256SUMS"], root);
   } catch (error) {
     throw new Error(`could not download published release assets for ${tag}: ${(error as Error).message}`);
   }

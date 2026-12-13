@@ -20,9 +20,9 @@ For a `0.y.z` project, follow its documented pre-1.0 policy. If none exists, sta
 
 For each affected component, record the current version, proposed version, compatibility impact, and rationale. If the change does not affect a separately versioned artifact, record versioning as N/A with a concrete reason.
 
-### The Framework's unified release
+### Rill's unified release
 
-The Framework releases one version for the whole bundle: the Skills, the compiler package, its schemas and templates, and the quality rules. `plugin.json` is the only authority; every other manifest mirrors it and is checked against it.
+Rill releases one version for the whole bundle: the Skills, the compiler package, its schemas and templates, and the quality rules. `plugin.json` is the only authority; every other manifest mirrors it and is checked against it.
 
 The bump is decided by what the release actually contains, not by the commit type alone:
 

@@ -8,8 +8,8 @@ function input(overrides: Partial<PromotionInput> = {}): PromotionInput {
   return {
     baseRef: "refs/heads/main",
     headRef: "refs/heads/test",
-    headRepository: "hughzadora/rill-framework",
-    repository: "hughzadora/rill-framework",
+    headRepository: "hughzadora/rill",
+    repository: "hughzadora/rill",
     headSha: SHA,
     acceptanceCommit: SHA,
     acceptanceTree: "tree-accepted",

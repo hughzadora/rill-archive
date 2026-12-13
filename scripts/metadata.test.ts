@@ -39,7 +39,7 @@ describe("repo metadata schema", () => {
 
   test("rejects a non-empty homepage that is not https", () => {
     const bad = structuredClone(metadata) as Record<string, any>;
-    bad.writable.homepage = "github.com/hughzadora/rill-framework";
+    bad.writable.homepage = "github.com/hughzadora/rill";
     expect(valid(bad)).toBe(false);
   });
 
@@ -245,11 +245,11 @@ describe("protected settings", () => {
 
 describe("sync target", () => {
   test.each([
-    "https://github.com/hughzadora/rill-framework.git",
-    "git@github.com:hughzadora/rill-framework.git",
-    "ssh://git@github.com/hughzadora/rill-framework.git",
+    "https://github.com/hughzadora/rill.git",
+    "git@github.com:hughzadora/rill.git",
+    "ssh://git@github.com/hughzadora/rill.git",
   ])("parses GitHub origin %s", (url) => {
-    expect(remoteSlug(url)).toBe("hughzadora/rill-framework")
+    expect(remoteSlug(url)).toBe("hughzadora/rill")
   })
 
   test("rejects an unrelated host or malformed URL", () => {
@@ -268,15 +268,15 @@ describe("sync target", () => {
 
   test("allows sync only for the metadata repository", () => {
     expect(
-      checkSyncTarget(metadata, "https://github.com/hughzadora/rill-framework.git").every(
+      checkSyncTarget(metadata, "https://github.com/hughzadora/rill.git").every(
         (r) => r.ok,
       ),
     ).toBe(true)
   })
 
   test("reads origin through the injected git runner", () => {
-    expect(readOrigin(() => ({ status: 0, stdout: "git@github.com:hughzadora/rill-framework.git\n" }))).toBe(
-      "git@github.com:hughzadora/rill-framework.git",
+    expect(readOrigin(() => ({ status: 0, stdout: "git@github.com:hughzadora/rill.git\n" }))).toBe(
+      "git@github.com:hughzadora/rill.git",
     )
     expect(readOrigin(() => ({ status: 128, stdout: "" }))).toBeNull()
   })
