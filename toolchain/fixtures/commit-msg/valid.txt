@@ -1,0 +1,4 @@
+fix(toolchain): enforce conventional commit messages
+
+Why: make commit intent consistent.
+How: validate messages in the Git commit-msg hook.
