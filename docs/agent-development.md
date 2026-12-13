@@ -28,7 +28,7 @@ The approved architecture separates Core, Capabilities, Host Adapters, Tooling, 
 
 Keep commits small and independently verifiable. Include only definitions used by the current patch; introduce an abstraction when real callers need it, not speculatively for later phases. Each commit should leave a buildable, testable tree so regressions can be located with `git bisect`. Keep the failure input, command, and exact SHA reproducible; reduce failures to a minimal case and verify the fix against it. Prefer a deterministic command suitable for `git bisect run` when debugging a regression across history.
 
-Use a concise Conventional Commits header accepted by commitlint, such as `type(scope): subject`. Put concise `Why:` and `How:` context in the description/body, not in the header. Avoid long file lists and step-by-step narration. For example:
+Use a concise Conventional Commits header accepted by commitlint, such as `type(scope): subject`. Put concise `Why:` and `How:` context in the description/body, not in the header. The P1 lefthook and commitlint configuration is the enforcement mechanism; this example only illustrates the format.
 
 ```text
 docs(agent): align commit guidance with commitlint
