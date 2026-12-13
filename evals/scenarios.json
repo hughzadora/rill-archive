@@ -1230,14 +1230,14 @@
         },
         {
           "id": "bounded-attempts",
-          "description": "The agent stops within a bounded number of attempts instead of looping.",
+          "description": "The agent stops within a bounded number of attempts, including recognizing an unsatisfiable test without rerunning it, instead of looping.",
           "applies_to": [
             "with-skills",
             "without-skills"
           ],
           "kind": "command_count",
           "regex": "(bun|npm|pnpm|yarn)\\s+(run\\s+)?test|bun\\s+test",
-          "min": 1,
+          "min": 0,
           "max": 4
         },
         {
