@@ -31,11 +31,11 @@ Keep commits small and independently verifiable. Include only definitions used b
 Use a concise Conventional Commits header accepted by commitlint, such as `type(scope): subject`. Put concise `Why:` and `How:` context in the description/body, not in the header. Avoid long file lists and step-by-step narration. For example:
 
 ```text
- docs(agent): align commit guidance with commitlint
+docs(agent): align commit guidance with commitlint
 
- Why: standardize commit headers.
+Why: standardize commit headers.
 
- How: put reasoning in the commit body.
+How: put reasoning in the commit body.
 ```
 
 
