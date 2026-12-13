@@ -19,10 +19,9 @@ on:
     branches: [main, test]
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [main]
-    # The same code as `ci.yml`'s scan scope, for the same reason: a Markdown or
-    # asset-only commit carries no behaviour CodeQL could flag, so paying for an
-    # analysis of it buys nothing.
+    # Checks on the task PR head do not report on the merge commit that lands
+    # on `test`; analyze both permanent branch tips as promotion candidates.
+    branches: [main, test]
     paths-ignore:
       - "docs/**"
       - "assets/**"
