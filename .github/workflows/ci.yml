@@ -31,9 +31,11 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
   workflow_dispatch:
   push:
-    # Release tags only: a security scan of what is actually published is worth
-    # its minutes, while every other push to main is already covered by the
-    # pull request that carried it. A tag push is one cheap run per release.
+    # The integrated tip of each permanent branch is the candidate that may be
+    # promoted or released; checks on a task PR's head do not report on the
+    # merge commit created when that PR lands.
+    branches: [main, test]
+    # A tag push is one cheap security scan per published version.
     tags:
       - "v*"
 
