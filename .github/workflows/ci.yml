@@ -70,13 +70,17 @@ jobs:
     name: semgrep (${{ github.event_name }})
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    container:
-      image: semgrep/semgrep
     if: github.actor != 'dependabot[bot]'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10
+        with:
+          version: "0.13.13"
+          enable-cache: false
 
       - name: Choose the Semgrep baseline
         id: baseline
@@ -93,4 +97,4 @@ jobs:
       - name: Scan the change with the public ruleset
         env:
           SEMGREP_BASELINE_COMMIT: ${{ steps.baseline.outputs.commit }}
-        run: semgrep scan --config auto --error --disable-version-check
+        run: uvx --from "semgrep==$(jq -r '.semgrep' toolchain/versions.json)" semgrep scan --config auto --error --disable-version-check
