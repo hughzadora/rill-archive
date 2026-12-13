@@ -94,7 +94,7 @@ const RELEASE_WRITES = ["plugin.json", ".claude-plugin/plugin.json", "packages/r
 const RELEASE_PR_BODY = [
   "The release automation's version commit.",
   "",
-  "Merging this pull request lets the release workflow tag the version and publish its assets. No manual steps are required.",
+  "Merging this pull request into `test` lets the integrated candidate be accepted and promoted; tagging happens only after that promotion reaches main.",
   "",
   "🤖 Generated with [Claude Code](https://claude.com/claude-code)",
 ].join("\n");
@@ -379,6 +379,8 @@ function main(): number {
       // re-opens the pull request instead of re-deriving the bump. The planner
       // resumes at tagging only once the release commit is in range on the
       // base branch, which cannot be true while the pull request is unmerged.
+      const base = process.env.RILL_RELEASE_BASE ?? "test";
+      if (!/^(main|test)$/.test(base)) throw new Error(`RILL_RELEASE_BASE must be main or test, got ${base}`);
       const branch = `release/v${decision.version}`;
       let reused = false;
       if (!noPush) {
@@ -395,7 +397,7 @@ function main(): number {
               "pr",
               "create",
               "--base",
-              "main",
+              base,
               "--head",
               branch,
               "--title",
