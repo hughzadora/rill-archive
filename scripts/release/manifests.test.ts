@@ -7,7 +7,7 @@ import { CANONICAL, MIRRORS, canonicalVersion, checkVersions, refreshLockfile, s
 /** A throwaway repository whose version-bearing manifests the test owns. */
 function scratch(version: string, mirrorVersions: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), "rill-release-"));
-  writeFileSync(join(root, CANONICAL), JSON.stringify({ name: "rill-framework", version }, null, 2));
+  writeFileSync(join(root, CANONICAL), JSON.stringify({ name: "rill", version }, null, 2));
   for (const path of MIRRORS) {
     mkdirSync(join(root, path, ".."), { recursive: true });
     writeFileSync(

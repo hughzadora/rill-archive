@@ -1,4 +1,4 @@
-# Rill Framework
+# Rill
 
 The repository ships an agent engineering workflow, a host-native skill bundle, and `rill-compiler`. It is not an execution runtime or a documentation platform. The README is the shared entry point for Agents and Humans: a discovery entry, not a specification or a source-of-truth map. Decisions and evidence live in the GitHub issue.
 
