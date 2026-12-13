@@ -16,19 +16,8 @@ name: codeql
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, test]
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - "docs/**"
-      - "assets/**"
-      - "examples/**"
-      - "evals/fixtures/**"
-      - "**/*.png"
-      - ".agents/**"
-      - "skills/**"
-      - "**.md"
-      - "!README.md"
-      - "!packages/rill-compiler/README.md"
   push:
     branches: [main]
     # The same code as `ci.yml`'s scan scope, for the same reason: a Markdown or
