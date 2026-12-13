@@ -548,6 +548,19 @@ export function checkScenarios(
         message: `scenario ${scenario.name} has no assertion that applies to the control arm`,
       });
     }
+    // A tool_called assertion names a tool the run must actually invoke. A
+    // scenario that asserts one without pre-approving it in `tools` could
+    // never pass: the headless session denies the unlisted tool, so the
+    // assertion would fail on an environment fact, not a behaviour.
+    for (const assertion of scenario.assertions) {
+      if (assertion.kind !== "tool_called" || !assertion.name) continue;
+      if (!scenario.tools?.includes(assertion.name)) {
+        results.push({
+          ok: false,
+          message: `scenario ${scenario.name} assertion ${assertion.id} requires tool ${assertion.name}, which the scenario does not pre-approve in tools`,
+        });
+      }
+    }
   }
 
   if (results.length === 0) {
@@ -582,6 +595,7 @@ interface ScenarioShape {
   arms: string[];
   skill: string;
   fixture: Record<string, string>;
+  tools?: string[];
   assertions: Array<{
     id: string;
     kind: string;
@@ -593,6 +607,7 @@ interface ScenarioShape {
     glob?: string;
     fix_glob?: string;
     path_prefix?: string;
+    name?: string;
   }>;
 }
 

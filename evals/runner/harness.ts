@@ -157,6 +157,19 @@ export interface SessionOptions {
   setup: string[];
   /** A JSON Schema the agent must answer with. */
   structured?: unknown;
+  /**
+   * Extra tools to pre-approve for this scenario, beyond the report tool and
+   * Bash. A scenario that measures a native host facility, such as the task
+   * tools, lists it here; an unlisted tool is denied in a headless session.
+   */
+  tools?: string[];
+  /**
+   * Tools the host withholds from the session, when a scenario simulates a
+   * host without a facility. Unset leaves every tool the host offers; set, the
+   * named built-in tools are removed, so a missing facility is absent rather
+   * than merely denied. This does not confine the file tools, unlike `--tools`.
+   */
+  deniedTools?: string[];
   /** Milliseconds before the session is killed. */
   timeoutMs: number;
   /** The cost ceiling for one session, in the CLI's own estimate. */
@@ -593,12 +606,38 @@ interface SkillIdentity {
 }
 
 /**
+ * The commands that print a file's contents to the session.
+ *
+ * `cat path/SKILL.md` gives the agent the same document a Read call would, and
+ * a run that read a skill that way has consulted it. A command that only names
+ * or lists the path — `ls`, `find`, `rg --files` — shows the name, not the
+ * guidance, so it is not a consultation.
+ */
+const CONTENT_READERS = new Set(["cat", "head", "tail", "sed", "awk", "less", "more", "bat", "nl"]);
+
+/** The SKILL.md paths a shell command printed, if it printed any. */
+export function shellSkillReads(command: string): string[] {
+  const words = shellWords(command);
+  const reader = words.findIndex((word) => CONTENT_READERS.has(word.replace(/^.*\//, "")));
+  if (reader === -1) return [];
+  const paths: string[] = [];
+  for (const word of words.slice(reader + 1)) {
+    // Stop at the next command: everything after it belongs to that command.
+    if (word === "&&" || word === "||" || word === ";" || word === "|") break;
+    if (!word.endsWith("/SKILL.md") || PATTERN_CHARACTERS.test(word)) continue;
+    paths.push(word);
+  }
+  return paths;
+}
+
+/**
  * Every skill load in the transcript, in order.
  *
- * Only a Skill call and a direct read of a SKILL.md load a skill. Listing a path
- * in a shell command does not, and a call the transcript marks as failed or
- * denied did not load anything. Repeats are kept so a return to an earlier
- * skill is not erased.
+ * A Skill call, a direct Read of a SKILL.md, and a shell command that printed
+ * one all load a skill: `cat` shows the agent the same document `Read` does.
+ * Merely listing a path in a command does not, and a call the transcript marks
+ * as failed or denied did not load anything. Repeats are kept so a return to an
+ * earlier skill is not erased.
  */
 function skillLoads(toolUses: ToolUse[]): SkillLoad[] {
   const loads: SkillLoad[] = [];
@@ -615,6 +654,14 @@ function skillLoads(toolUses: ToolUse[]): SkillLoad[] {
       const filePath = use.input.file_path;
       if (typeof filePath !== "string" || !filePath.endsWith("/SKILL.md")) continue;
       loads.push({ identifier: filePath, path: filePath, succeeded: use.succeeded });
+      continue;
+    }
+    if (use.name === "Bash") {
+      const command = use.input.command;
+      if (typeof command !== "string") continue;
+      for (const path of shellSkillReads(command)) {
+        loads.push({ identifier: path, path, succeeded: use.succeeded });
+      }
     }
   }
   return loads;
@@ -800,19 +847,86 @@ export function consultedPstackSkills(
   return [...new Set(pstackConsultSequence(toolUses, snapshot, init))].sort();
 }
 
+/**
+ * The shell words of a command, with quoting removed.
+ *
+ * Only what a command passes as an argument can be a path. Splitting on the
+ * shell's own separators keeps a quoted argument whole, so a search pattern is
+ * one word rather than fragments cut at its parentheses.
+ */
+export function shellWords(command: string): string[] {
+  const words: string[] = [];
+  let current = "";
+  let quote: "'" | '"' | undefined;
+  let escaped = false;
+  const flush = () => {
+    if (current.length > 0) {
+      words.push(current);
+      current = "";
+    }
+  };
+  for (const char of command) {
+    if (escaped) {
+      current += char;
+      escaped = false;
+      continue;
+    }
+    if (char === "\\" && quote !== "'") {
+      escaped = true;
+      continue;
+    }
+    if (quote !== undefined) {
+      if (char === quote) quote = undefined;
+      else current += char;
+      continue;
+    }
+    if (char === "'" || char === '"') {
+      quote = char;
+      continue;
+    }
+    if (/\s/.test(char)) {
+      flush();
+      continue;
+    }
+    if (";&|()<>`".includes(char)) {
+      // An operator separates commands; keep it as its own word so a caller
+      // that reads a command's arguments can stop at the next command.
+      flush();
+      words.push(char);
+      continue;
+    }
+    current += char;
+  }
+  flush();
+  return words;
+}
+
+/**
+ * Shell-word characters that mark a pattern rather than a path.
+ *
+ * A word carrying them is a glob or a regular expression — `rg 'skills/.*\/SKILL.md'`
+ * is a search, not a read of that file — so it is not evidence that the run
+ * reached a skill outside the approved roots. The cost is that a run which
+ * reaches another copy only through a globbed word is not flagged; a direct
+ * path, which is how a skill is actually read, still is.
+ */
+const PATTERN_CHARACTERS = /[|()*+?[\]{}^$\\]/;
+
 /** Every path a tool call pointed at a skill document or skill directory. */
 export function skillPathCandidates(toolUses: ToolUse[]): string[] {
   const found = new Set<string>();
   for (const use of toolUses) {
+    // A call the transcript proves failed did not reach the path it named: a
+    // Read of a guessed location that does not exist, or a listing that
+    // errored, reads nothing, so it is not evidence the run reached a copy.
+    if (use.succeeded === false) continue;
     const filePath = use.input.file_path;
     if (typeof filePath === "string" && looksLikeSkillPath(filePath)) found.add(filePath);
     const command = use.input.command;
     if (typeof command !== "string") continue;
-    for (const match of command.matchAll(/[^\s"'`;|&()<>]*SKILL\.md/g)) {
-      if (looksLikeSkillPath(match[0])) found.add(match[0]);
-    }
-    for (const match of command.matchAll(/[^\s"'`;|&()<>]*\/skills\/[^\s"'`;|&()<>]*/g)) {
-      if (looksLikeSkillPath(match[0])) found.add(match[0]);
+    for (const word of shellWords(command)) {
+      if (!looksLikeSkillPath(word) || PATTERN_CHARACTERS.test(word)) continue;
+      found.add(word);
     }
   }
   return [...found].sort();
@@ -1237,9 +1351,12 @@ export function isolatedInvocation(
       : ["--strict-mcp-config", "--mcp-config", options.mcpConfig]),
     // Headless sessions have nobody to answer a permission prompt, so an
     // unlisted tool is denied rather than queued. The harness pre-approves the
-    // report tool and Bash: every command assertion reads a command the agent
-    // ran, so a session that cannot run one cannot exercise the scenario at
-    // all. The sandbox, not the permission prompt, is what bounds Bash.
+    // report tool, Bash, and Read: every command assertion reads a command the
+    // agent ran, and Rill's skills tell the agent to read its own reference
+    // documents (the Owner Policy, the verification tiers), so a session that
+    // cannot read cannot exercise the routing it is meant to measure. The
+    // sandbox bounds both: Bash runs inside the boundary, and Read reaches only
+    // the read-only plugin snapshot and the sandbox.
     // The CLI's option is variadic, so each tool is its own argument: a
     // comma-joined string would be one tool name to any parser that does not
     // split on commas, and that is not documented either way.
@@ -1355,7 +1472,7 @@ export async function runSession(options: SessionOptions): Promise<SessionOutcom
         timeoutMs: options.timeoutMs,
         maxBudgetUsd: options.maxBudgetUsd,
         mcpConfig: report.configPath,
-        allowedTools: [REPORT_TOOL_NAME, "Bash"],
+        allowedTools: [REPORT_TOOL_NAME, "Bash", "Read", ...(options.tools ?? [])],
       },
       {
         sandbox,
@@ -1378,6 +1495,9 @@ export async function runSession(options: SessionOptions): Promise<SessionOutcom
       options.model,
     ];
     if (options.effort !== undefined) argv.push("--effort", options.effort);
+    if (options.deniedTools !== undefined && options.deniedTools.length > 0) {
+      argv.push("--disallowedTools", ...options.deniedTools);
+    }
     if (plugin) argv.push("--plugin-dir", plugin);
     // A second plugin directory, after the one under test: the Rill skills must
     // not depend on where pstack sits in the load order.

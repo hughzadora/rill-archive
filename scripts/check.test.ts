@@ -233,6 +233,37 @@ describe("scenario gate", () => {
     expect(check()[0].ok).toBe(true);
   });
 
+  test("a tool_called assertion for a tool the scenario does not pre-approve is rejected", () => {
+    const results = check({
+      assertions: [
+        assertion({ id: "kept", kind: "file_exists", path: "README.md" }),
+        assertion({
+          id: "created",
+          kind: "tool_called",
+          name: "TaskCreate",
+          applies_to: ["with-skills"],
+        }),
+      ],
+    });
+    expect(messages(results)).toContain("does not pre-approve in tools");
+  });
+
+  test("a tool_called assertion passes the gate once the scenario pre-approves the tool", () => {
+    const results = check({
+      tools: ["TaskCreate"],
+      assertions: [
+        assertion({ id: "kept", kind: "file_exists", path: "README.md" }),
+        assertion({
+          id: "created",
+          kind: "tool_called",
+          name: "TaskCreate",
+          applies_to: ["with-skills"],
+        }),
+      ],
+    });
+    expect(results.every((result) => result.ok)).toBe(true);
+  });
+
   test("an assertion that targets a file the fixture never creates is rejected", () => {
     const results = check({
       assertions: [

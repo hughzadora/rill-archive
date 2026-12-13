@@ -10,4 +10,4 @@ Confirm the authorized scope, applicable contracts, branch, and current behavior
 
 Run existing behavior and architecture checks for the affected scope. Add regression protection where existing checks miss the changed behavior. Preserve baseline assertions and record unrelated failures without fixing them out of scope.
 
-When the affected checks pass, continue automatically into [Validate](../rill-validate/SKILL.md) with the actual candidate. When a check or review fails, fix the cause here and rerun the affected checks before continuing. Stop only for an unresolved product decision, required human acceptance, protected action, or blocker.
+When the affected checks pass, continue automatically into [Validate](../rill-validate/SKILL.md) with the actual candidate. When a check or review fails, fix the cause here and rerun the affected checks before continuing, within the [review and correction limits](../rill/references/review-limits.md) — an advisory finding does not reopen the work, and the attempt and round budget bounds the loop. Stop only for an unresolved product decision, required human acceptance, protected action, or blocker.

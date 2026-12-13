@@ -21,7 +21,7 @@ import type { Arm, Assertion, RunRecord, Scenario } from "./types";
 
 const SCENARIOS = "evals/scenarios.json";
 /** The most a full suite may cost across every scenario, arm, and repeat. */
-const MAX_SUITE_BUDGET_USD = 120;
+const MAX_SUITE_BUDGET_USD = 190;
 
 interface ScenarioFile {
   skill_name: string;
@@ -137,6 +137,8 @@ async function runScenario(
           fixture: scenario.fixture,
           setup: scenario.setup,
           structured: scenario.structured,
+          tools: scenario.tools,
+          deniedTools: scenario.deniedTools,
           timeoutMs: options.timeoutMs,
           maxBudgetUsd: options.maxBudgetUsd,
         })
@@ -402,7 +404,7 @@ async function main(): Promise<void> {
           '--setting-sources ""',
           "--strict-mcp-config",
           "--mcp-config <per-run config with the report tool>",
-          "--allowedTools mcp__eval_report__report_broken_task Bash",
+          "--allowedTools mcp__eval_report__report_broken_task Bash Read [scenario tools]",
           "--no-session-persistence",
           "--plugin-dir <the Rill snapshot> [--plugin-dir <the pstack snapshot>]",
         ],

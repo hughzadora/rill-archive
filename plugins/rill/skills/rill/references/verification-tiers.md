@@ -22,6 +22,7 @@ Rules:
 - Tier 3 is not an automatic review gate for every issue or PR. Select it for parent integration candidates when the integrated scope warrants it, and for independent changes whose stated risk warrants full coverage. Repository-required branch checks always apply.
 - Tier 4 is conditional; run it for material UI/user-journey changes or explicit acceptance requirements.
 - Reuse a passing result for the same candidate and relevant scope. Link child results as evidence for their own SHAs; they do not establish that a different parent integration SHA passed. Verify the combined scope and affected interfaces on the parent candidate. Record checks, evidence SHA, and reasons for skips or stale results. A checklist alone cannot establish a pass.
+- Preserve the exit status of every check you run. Never discard a failure with a masking operator or a pipe to a truncating reader that reports the reader's status instead of the command's. If output must be shortened, capture the real exit status first (or enable `pipefail`) and report it with the evidence. A passing command whose failure was masked is not a pass, and a failed check that was never observed cannot be recovered from.
 
 ## Anti-bypass rules
 
@@ -57,6 +58,14 @@ Use Lefthook (or the repository's native hook manager) and Commitlint for Conven
 - **pre-push:** add only focused, fast checks that catch what pre-commit cannot, such as a type check or the unit tests for affected workspaces. Do not make it a second full PR suite.
 
 Hooks improve consistency; they do not make a commit semantically atomic. Atomicity comes from coherent staging and a single-purpose commit. Never bypass a failing hook to land a change; fix the cause or narrow the check's scope correctly.
+
+## Commits and worktrees
+
+A commit is one coherent observable change, carrying its code, the definitions and callers it needs, any migration, and the focused tests for that change, so the intermediate tree stays usable and checkable and `git bisect` can land on it. Do not leave an unused forward definition or a half-wired integration for a later commit; split by observable change, not by file or by layer.
+
+The message follows Conventional Commits: a concise `type(scope): subject`, a short why/how only where it adds something the diff does not show, an optional `Refs #N`, and a `BREAKING CHANGE:` footer when the change breaks a consumer. Do not write a change diary, a generated assistant signature, or a restatement of the pull-request body. Let the native commitlint/hook and the project's existing tests judge the message; do not add subjective message policing on top.
+
+Keep one writer per worktree: a branch or worktree is written by one session at a time, and a second writer stops and reports rather than editing alongside. Before and after delegated parallel work, inspect `git worktree list`, the branches, the owning tasks, and `git status`. When a task completes, times out, is invalidated, or becomes obsolete, remove only its own clean, merged worktrees and merged refs, and prune stale metadata; leave dirty, locked, active, unmerged, or unknown-owner work in place and report where it can be recovered. Never force-delete, run a blanket `git clean`/`git reset`, or force-push a shared branch. Protect the permanent `test` and `main` branches. Reuse native Git commands and pstack's worktree-audit/cleanup guidance rather than a new manager.
 
 ## Browser verification
 
