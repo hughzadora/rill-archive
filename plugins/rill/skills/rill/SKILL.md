@@ -1,13 +1,26 @@
 ---
 name: rill
-description: Activate Rill's selected-session agent workflow and Owner engineering preferences.
-disable-model-invocation: true
+description: Use Rill's evidence-led engineering workflow to plan, implement, review, or deliver a software change.
 ---
 
 # Rill
 
-Apply Rill only after an explicit native entry or trusted project opt-in. Scope it to that session and resolved directory. A directory change invalidates activation for later prompts; prior context cannot be erased. Delegate only the context and scope required.
+Use this skill to carry an engineering change through to a verifiable result.
 
-Read [Owner Policy](references/owner-policy.md), then use [Rill workflow](../rill-workflow/SKILL.md) as the sole router. Read the applicable skill files on demand. A native Skill call is invocation evidence; reading a `SKILL.md` directly is guidance only and must not be reported as a native call.
+## Workflow
 
-Use the independently installed pstack at the point of need. Follow its host adapter for native invocation or direct reads; never package or reproduce its skills. Keep Brainstorming and Grilling for unresolved intent and consequential requirements. Use its engineering and quality guidance where relevant. Continue routine work automatically after real decisions and gates are satisfied. Stop only for an unresolved material decision, required acceptance, protected action, blocker, or completion.
+1. Read the repository instructions and the owning issue. Check the branch,
+   worktree, and diff before editing.
+2. Reproduce the relevant behavior. Record the input, command, and expected
+   result before choosing an implementation.
+3. Make the smallest complete change that meets the user's goal. Use the target
+   design to choose boundaries and leave unrelated code alone.
+4. Update code, configuration, and behavior tests together. Use a maintained
+   tool or a native host feature when it meets the requirement.
+5. Run focused checks while iterating. Run the required checks on the exact
+   candidate. Report failures and environment limits.
+6. Review scope, security, privacy, release effects, and complexity. Deliver
+   through the repository's required branch and review path.
+
+Resolve routine details from the code or a small prototype. Ask the user only
+when an unresolved product choice changes the outcome.

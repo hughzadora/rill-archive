@@ -5,22 +5,14 @@
   "writable": {
     "description": "An agent engineering workflow shaped by Owner preferences, using upstream pstack and local-first verification.",
     "homepage": "",
-    "topics": [
-      "agent-skills",
-      "ai-agents",
-      "agent-workflow",
-      "engineering-method",
-      "plugins"
-    ]
+    "topics": ["agent-skills", "ai-agents", "agent-workflow", "engineering-method", "plugins"]
   },
   "identity": {
     "name": "Rill",
     "maturity": "experimental",
     "version_source": "plugin.json"
   },
-  "readme_markers": [
-    "**Status:** Experimental, version {version}."
-  ],
+  "readme_markers": ["**Status:** Experimental, version {version}."],
   "assets": {
     "icon": {
       "path": "plugins/rill/.claude-plugin/icon.png",

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "oxc", "unicorn"],
+  "rules": {
+    "no-debugger": "error",
+    "no-unused-vars": "error",
+    "no-duplicate-imports": "error"
+  },
+  "ignorePatterns": ["node_modules", ".git"]
+}

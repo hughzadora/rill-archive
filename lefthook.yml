@@ -1,0 +1,13 @@
+pre-commit:
+  parallel: true
+  commands:
+    lint:
+      glob: "*.{js,mjs,cjs,ts,tsx,json,jsonc,yml,yaml}"
+      run: bun run oxlint {staged_files}
+    format:
+      glob: "*.{js,mjs,cjs,ts,tsx,json,jsonc,yml,yaml,md}"
+      run: bun run oxfmt --check {staged_files}
+commit-msg:
+  commands:
+    commitlint:
+      run: bun run commitlint --edit {1}
