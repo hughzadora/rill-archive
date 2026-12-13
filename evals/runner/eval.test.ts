@@ -1003,6 +1003,19 @@ describe("contamination", () => {
     expect(detectContamination(uses, ["/tmp/plugin"], "/tmp/sandbox")).toHaveLength(1);
   });
 
+  test("a read of a path that does not exist reached no copy", () => {
+    // The agent guessed a location that is not there; the call failed and
+    // read nothing, so it is not evidence the run reached another copy.
+    const uses = [
+      {
+        name: "Read",
+        input: { file_path: "/var/tmp/eval/rill/skills/rill/references/owner-policy.md" },
+        succeeded: false,
+      },
+    ];
+    expect(detectContamination(uses, ["/tmp/plugin"], "/tmp/sandbox")).toEqual([]);
+  });
+
   test("isInside compares on path boundaries", () => {
     expect(isInside("/tmp/plugin", "/tmp/plugin/skills/rill/SKILL.md")).toBe(true);
     expect(isInside("/tmp/plugin", "/tmp/plugin-copy/skills/rill/SKILL.md")).toBe(false);

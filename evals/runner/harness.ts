@@ -909,6 +909,10 @@ const PATTERN_CHARACTERS = /[|()*+?[\]{}^$\\]/;
 export function skillPathCandidates(toolUses: ToolUse[]): string[] {
   const found = new Set<string>();
   for (const use of toolUses) {
+    // A call the transcript proves failed did not reach the path it named: a
+    // Read of a guessed location that does not exist, or a listing that
+    // errored, reads nothing, so it is not evidence the run reached a copy.
+    if (use.succeeded === false) continue;
     const filePath = use.input.file_path;
     if (typeof filePath === "string" && looksLikeSkillPath(filePath)) found.add(filePath);
     const command = use.input.command;
