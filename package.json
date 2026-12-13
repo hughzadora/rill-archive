@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "check": "just check",
+    "eval": "bun evals/runner/run.ts",
     "test": "bun test",
     "just": "just",
     "commitlint": "commitlint",
