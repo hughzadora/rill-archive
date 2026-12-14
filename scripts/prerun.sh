@@ -13,7 +13,7 @@ fi
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 git clone -q --no-hardlinks . "$temp/repo"
-git -C "$temp/repo" remote set-url origin https://github.com/hughzadora/rill.git
+git -C "$temp/repo" remote set-url origin "$(git remote get-url origin)"
 git -C "$temp/repo" checkout -q -B test "$base"
 git -C "$temp/repo" -c user.name=act -c user.email=act@example.invalid merge --no-ff --no-edit "$head"
 merge=$(git -C "$temp/repo" rev-parse HEAD)
