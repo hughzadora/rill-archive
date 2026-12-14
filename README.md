@@ -9,7 +9,7 @@
 <p align="center">A Claude Code skill for scoping, verifying, and delivering software changes.</p>
 
 <p align="center">
-<a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.0.13-blue" alt="Version 0.0.13" /></a> <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/ci.yml" alt="ci.yml status" /></a>
+<a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.0.14-blue" alt="Version 0.0.14" /></a> <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/ci.yml" alt="ci.yml status" /></a>
 </p>
 
 [Why Rill](#why-rill) · [Install](#install) · [Try it](#try-it) ·
@@ -155,10 +155,9 @@ Code, run `unset CLAUDE_CONFIG_DIR` in that shell.
 
 Claude Code controls tool permissions and its model connections. The Rill
 plugin supplies skill text and policy and cannot grant itself permissions.
-The compiler builds and checks locally with no server or telemetry, the eval
-runner uses a local Bubblewrap sandbox, and Rill adds no network calls of its
-own. The CI badge and other Shields images load from Shields.io when GitHub
-renders the page.
+The compiler builds and checks locally with no server or telemetry, and Rill
+adds no network calls of its own. The CI badge and other Shields images load
+from Shields.io when GitHub renders the page.
 
 Report vulnerabilities through [GitHub private reporting][security]. The
 [security policy][security-policy] describes the trust model, network

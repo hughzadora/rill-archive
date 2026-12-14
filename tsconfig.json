@@ -8,11 +8,5 @@
     "skipLibCheck": true,
     "types": ["bun-types"]
   },
-  "include": [
-    "src/**/*.ts",
-    "test/**/*.ts",
-    "scripts/**/*.ts",
-    "toolchain/**/*.ts",
-    "evals/**/*.ts"
-  ]
+  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts", "toolchain/**/*.ts"]
 }

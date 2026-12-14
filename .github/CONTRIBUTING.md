@@ -17,9 +17,9 @@ the record.
 
 ## Set up a working checkout
 
-Full verification targets Linux x86-64 with Git, Bash, jq, curl, tar,
-unzip, sha256sum and Bubblewrap (`/usr/bin/bwrap` with working user namespaces).
-Install the exact bootstrap versions, not whatever happens to be on PATH.
+Full verification targets Linux x86-64 with Git, Bash, jq, curl, tar, unzip
+and sha256sum. Install the exact bootstrap versions, not whatever happens to be
+on PATH.
 For example, with Python and pip available for bootstrap only:
 
 ```sh
@@ -85,8 +85,8 @@ How: how it was implemented and verified.
 ## Run the repository checks
 
 Run `just check` before every pull request. It includes both strict host
-validations, sandbox tests, all workspace tests, full public and custom
-Semgrep scans and release guards. CI runs the same command; it also checks
+validations, all workspace tests, full public and custom Semgrep scans and
+release guards. CI runs the same command; it also checks
 PR messages with `just commits <base-sha> <head-sha>`. Use `just test` for
 the test tier alone. `just evals` runs the separate model-backed suite through
 the host's own evaluator, so it needs a signed-in account and network access
@@ -110,9 +110,9 @@ Before pushing a PR branch, fetch `origin/test`, commit the changes and run
 `just workflow-prerun` on Linux. It runs `just workflow-lint`
 (actionlint), merges HEAD into a temporary clone of `test` and runs the CI
 `verify` job with act on the local host. Only run trusted
-changes. Install Bubblewrap and the pinned tools first. The job uses the
-host kernel for nested sandbox tests and verifies all bootstrap versions.
-Resolve failures before pushing. Hosted checks remain required.
+changes. Install the pinned tools first. The job verifies every bootstrap
+version before it runs a step. Resolve failures before pushing. Hosted checks
+remain required.
 
 ## Pull requests and checks
 

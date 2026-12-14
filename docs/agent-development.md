@@ -77,7 +77,7 @@ checksum or extraction step.
   staged Oxlint and Oxfmt checks and commitlint; CI additionally runs
   `just commits <base> <head>` on the PR range.
 - `just typecheck` runs tsrs for root sources and delegates workspace checks
-  to Turbo. `just test` runs repository, hook and sandbox suites, verifies
+  to Turbo. `just test` runs the repository and hook suites, verifies
   oasdiff, then runs the package graph with Semgrep and required OpenAPI
   comparisons. Turbo caches no-emit typechecks and the Standard tsdown build.
   `just build` emits ESM and declarations in `packages/standard/dist`.
