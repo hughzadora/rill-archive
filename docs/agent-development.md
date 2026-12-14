@@ -53,6 +53,12 @@ dependencies or versions. `/openapi.json` uses relative paths and lists the
 prefix once in `servers`. The contract version belongs to `apps/api/src/app.ts`,
 not to a release unit. The API Zod dependency mirrors the Standard pin.
 
+`just secrets` runs pinned Gitleaks over Git history and the work tree with
+redacted output and fails on any finding. `just shell` runs pinned ShellCheck
+over tracked and unignored shell scripts. Both download checksum-verified
+official Linux archives through the same entry point CI uses. New packages
+start at `0.0.100` and increment with SemVer.
+
 - `.bun-version` pins Bun for bootstrap and commit-derived packaging. Root
   `packageManager` is a checked mirror for Turbo, not a second authority.
   Root `package.json` pins JS tools with exact devDependencies. Bun installs

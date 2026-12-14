@@ -8,7 +8,7 @@ const project = readProject(process.cwd());
 const { runtime, packages } = project.toolPins();
 
 function requireExact(name: string, version: string) {
-  if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version)) {
+  if (!/^(?:\d+\.\d+\.\d+(?:-[\w.-]+)?|[0-9a-f]{64})$/.test(version)) {
     throw new Error(`${name} must have an exact version, got ${version}`);
   }
 }
