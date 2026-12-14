@@ -19,8 +19,14 @@ function requireChecksum(tool: string, checksum: unknown) {
   }
 }
 
+// The Bun runtime version has one source: .bun-version. The type package and
+// the packageManager pin must name it rather than drift on their own.
+const bun = readFileSync(".bun-version", "utf8").trim();
 for (const [name, version] of packages) {
   requireExact(name, version);
+  if (name === "bun-types" && version !== bun) {
+    throw new Error(`bun-types must match .bun-version ${bun}, got ${version}`);
+  }
   const installed = JSON.parse(readFileSync(`node_modules/${name}/package.json`, "utf8"));
   if (installed.version !== version)
     throw new Error(`${name}: expected ${version}, run just install`);

@@ -15,7 +15,7 @@ carried out. Operation steps live in
 | `packages/rill-compiler/`                 | The compiler package and its binaries                                               |
 | `scripts/`                                | Repository checks, release preparation and packaging, metadata                      |
 | `evals/`                                  | Behavioral evaluation fixtures, isolation, and runner ([guide](../evals/README.md)) |
-| `.github/`                                | Workflows, Dependabot, collaboration files, repository metadata                     |
+| `.github/`                                | Workflows, Dependabot and collaboration files                                       |
 | `readme.source.md` + `rill-compiler.json` | README authoring input; the generated README is never edited directly               |
 
 ## Linux verification and version sources
