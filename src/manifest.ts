@@ -21,5 +21,12 @@ export function readProject(root: string) {
       throw new Error(`Missing release identity: ${file}`);
     return { name: unit === "plugin" ? appCode : name, version };
   }
-  return { standard, release };
+  function toolPins() {
+    const dependencies: Record<string, string> = manifest.devDependencies;
+    return {
+      runtime: manifest.packageManager.split("@")[0] as string,
+      packages: Object.entries(dependencies),
+    };
+  }
+  return { standard, release, toolPins };
 }

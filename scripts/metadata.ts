@@ -65,14 +65,15 @@ if (features.compiler) release("compiler");
 if (features.standard) release("standard");
 syncPlugin();
 syncCli();
-if (mode === "check" && changes.size)
-  throw new Error(`${appCode} metadata drift: ${[...changes.keys()].join(", ")}`);
-for (const [file, content] of changes) {
-  const root = resolve(import.meta.dir, "..");
-  const formatted = execFileSync(
-    process.execPath,
-    [resolve(root, "node_modules/.bin/oxfmt"), "-c", "oxfmt.json", "--stdin-filepath", file],
-    { cwd: root, input: content },
-  );
-  writeFileSync(file, formatted);
-}
+if (mode === "check") {
+  if (changes.size) throw new Error(`${appCode} metadata drift: ${[...changes.keys()].join(", ")}`);
+} else
+  for (const [file, content] of changes) {
+    const root = resolve(import.meta.dir, "..");
+    const formatted = execFileSync(
+      process.execPath,
+      [resolve(root, "node_modules/.bin/oxfmt"), "-c", "oxfmt.json", "--stdin-filepath", file],
+      { cwd: root, input: content },
+    );
+    writeFileSync(file, formatted);
+  }

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { symlinkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { APP_SCHEMA, getUserAgent, getVersion, getApiPath } from "../src/index";
@@ -77,6 +77,27 @@ test("metadata check never writes; sync converges without changing version autho
     rmSync(at(host));
     writeFileSync(at("package.json"), JSON.stringify(manifest));
     expect(run("check").status).toBe(0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("Rill pins cannot omit a required Standard tool", () => {
+  const root = mkdtempSync(join(tmpdir(), "pins-"));
+  try {
+    for (const dir of ["node_modules", "packages"])
+      symlinkSync(resolve(dir), join(root, dir), "dir");
+    const git = spawnSync("git", ["init", "--quiet"], { cwd: root });
+    expect(git.status).toBe(0);
+    const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+    delete manifest.devDependencies.knip;
+    writeFileSync(join(root, "package.json"), JSON.stringify(manifest));
+    const result = spawnSync(process.execPath, [resolve("toolchain/check-pins.ts")], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("Missing knip");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
