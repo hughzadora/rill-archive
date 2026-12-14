@@ -5,7 +5,12 @@
     "no-debugger": "error",
     "no-unused-vars": "error",
     "no-duplicate-imports": "error",
-    "eslint/complexity": ["error", { "max": 10 }]
+    "eslint/complexity": [
+      "error",
+      {
+        "max": 10
+      }
+    ]
   },
-  "ignorePatterns": ["node_modules", ".git"]
+  "ignorePatterns": ["node_modules", ".git", "plugins/rill/skills/brainstorming/scripts"]
 }

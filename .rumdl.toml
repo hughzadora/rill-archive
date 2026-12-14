@@ -1,2 +1,9 @@
+# Vendored upstream sources recorded in the rill-heritage register; keep verbatim.
+exclude = [
+  "plugins/rill/skills/brainstorming",
+  "plugins/rill/skills/grill-me",
+  "plugins/rill/skills/grilling",
+]
+
 [MD033]
 allowed-elements = ["a", "details", "img", "p", "summary"]

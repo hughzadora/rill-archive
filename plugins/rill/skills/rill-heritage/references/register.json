@@ -23,6 +23,46 @@
       ],
       "version_source": "The reviewed source.revision in this register; Rill does not install or select a pstack version.",
       "follow_up": "Update this entry and the notice when the adopted source, license, or integration changes."
+    },
+    {
+      "id": "superpowers-brainstorming",
+      "name": "superpowers brainstorming",
+      "category": "skill",
+      "relation": "redistributed",
+      "status": "active",
+      "purpose": "Bundled verbatim as plugins/rill/skills/brainstorming so design conversations are available inside Rill. The only edit redirects the generated design document to docs/specs/. The closing handoff still names the separately installed superpowers:writing-plans skill.",
+      "source": {
+        "url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/brainstorming",
+        "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+        "retrieved": "2026-12-14"
+      },
+      "license": {
+        "spdx": "MIT",
+        "notice": "plugins/rill/skills/rill-heritage/references/superpowers-LICENSE"
+      },
+      "integration": ["plugins/rill/skills/brainstorming"],
+      "version_source": "The reviewed source.revision in this register; Rill does not install or select a superpowers version.",
+      "follow_up": "Update this entry, the bundled files, the notice, and the vendored-path exclusions in .prettierignore, .oxlintrc.json, .rumdl.toml, and .semgrepignore together when the adopted source, license, or integration changes."
+    },
+    {
+      "id": "mattpocock-grill-me",
+      "name": "grill-me and grilling",
+      "category": "skill",
+      "relation": "redistributed",
+      "status": "active",
+      "purpose": "Bundled verbatim as plugins/rill/skills/grill-me and plugins/rill/skills/grilling; grilling is the interview skill that grill-me invokes.",
+      "source": {
+        "url": "https://github.com/mattpocock/skills/tree/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/skills/productivity",
+        "revision": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
+        "retrieved": "2026-12-14"
+      },
+      "license": {
+        "spdx": "MIT",
+        "notice": "plugins/rill/skills/rill-heritage/references/mattpocock-skills-LICENSE"
+      },
+      "integration": ["plugins/rill/skills/grill-me", "plugins/rill/skills/grilling"],
+      "version_source": "The reviewed source.revision in this register; Rill does not install or select a mattpocock/skills version.",
+      "follow_up": "Update this entry, the bundled files, the notice, and the vendored-path exclusions in .prettierignore, .oxlintrc.json, .rumdl.toml, and .semgrepignore together when the adopted source, license, or integration changes."
     }
   ]
 }
