@@ -30,7 +30,7 @@ fi
 bun -e 'const file = Bun.file(process.argv[1]);
   const config = Bun.YAML.parse(await file.text());
   config["next-version"] = process.argv[3];
-  if (process.argv[4] === "tagged")
+  if (process.argv[4] === "true")
     config.branches[process.argv[2]]["prevent-increment"] = { "when-current-commit-tagged": false };
   await Bun.write(file, JSON.stringify(config));' "$source/GitVersion.yml" "$branch" "$base" "$tagged"
 version=$(env -u GITHUB_ACTIONS bash toolchain/tool.sh gitversion "$source" /nonormalize /nofetch /showvariable SemVer)
