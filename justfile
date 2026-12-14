@@ -94,6 +94,11 @@ version-check:
     bash scripts/version-check.sh
 
 workflow-lint:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # actionlint runs shellcheck on embedded scripts; point it at the pinned
+    # binary so a mise shim with no version set cannot break the gate.
+    export PATH="$(bash toolchain/tool.sh dir shellcheck):$PATH"
     bash toolchain/tool.sh actionlint
 
 workflow-prerun: workflow-lint
