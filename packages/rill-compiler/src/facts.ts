@@ -49,15 +49,15 @@ export function readOrigin(repoRoot: string): string | null {
     const checkout = git(["rev-parse", "--show-toplevel"]);
     if (
       checkout.status !== 0 ||
-      realpathSync(checkout.stdout.trimEnd()) !== realpathSync(repoRoot)
+      realpathSync(checkout.stdout.replace(/\r?\n$/, "")) !== realpathSync(repoRoot)
     ) {
       return null;
     }
     const remote = git(["remote", "get-url", "origin"]);
     if (remote.status !== 0) return null;
     const origin =
-      /^(?:git@github\.com:|https?:\/\/github\.com\/)([\w.-]+\/[\w.-]+?)(?:\.git)?$/i.exec(
-        remote.stdout.trimEnd(),
+      /^(?:git@github\.com:|https?:\/\/github\.com\/)([\w.-]+\/[\w.-]+?)(?:\.git)?$(?![\s\S])/i.exec(
+        remote.stdout.replace(/\r?\n$/, ""),
       );
     return origin?.[1] ?? null;
   } catch {

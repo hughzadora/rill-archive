@@ -25,11 +25,14 @@
           "additionalProperties": false,
           "required": ["spdx", "path"],
           "properties": {
-            "spdx": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$" },
+            "spdx": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$(?![\\s\\S])" },
             "path": { "$ref": "#/$defs/path" }
           }
         },
-        "workflow": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*\\.ya?ml$" }
+        "workflow": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*\\.ya?ml$(?![\\s\\S])"
+        }
       }
     }
   },

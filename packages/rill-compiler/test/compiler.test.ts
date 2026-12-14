@@ -47,6 +47,8 @@ test("the exported schema accepts v3 and rejects legacy fields and unsafe metada
     { ...input, repository: "acme/widgets\n" },
     { ...input, repository: "acme/.." },
     { ...input, badges: { workflow: "nested/build.yml" } },
+    { ...input, badges: { workflow: "build.yml\n" } },
+    { ...input, badges: { license: { spdx: "MIT\n", path: "LICENSE" } } },
     { ...input, badges: { license: { spdx: "<MIT>", path: "LICENSE" } } },
   ]) {
     expect(validateInput(schema, invalid)).toMatchObject({

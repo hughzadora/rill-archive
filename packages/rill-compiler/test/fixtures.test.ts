@@ -99,6 +99,31 @@ test("--verify-remote matches a GitHub checkout and rejects absent or mismatched
   expect(readFileSync(readme, "utf8")).toBe("previous README\n");
 });
 
+test("--verify-remote reads the linked worktree origin and preserves path whitespace", () => {
+  const repository = stage("library");
+  git(repository, "init", "--quiet");
+  git(repository, "add", "package.json", "readme.source.md", "rill-compiler.json", "LICENSE");
+  git(
+    repository,
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=fixture@example.invalid",
+    "commit",
+    "--quiet",
+    "-m",
+    "fixture",
+  );
+  const root = join(repository, "linked checkout ");
+  git(repository, "worktree", "add", "--quiet", "--detach", root, "HEAD");
+  git(repository, "remote", "add", "origin", "https://github.com/hughzadora/rill-atelier.git");
+  expect(run(root, "build", "--verify-remote").status).toBe(0);
+  git(repository, "remote", "set-url", "origin", "https://github.com/hughzadora/other.git");
+  const mismatch = run(root, "check", "--verify-remote");
+  expect(mismatch.status).toBe(1);
+  expect(mismatch.stderr).toContain("wrong-repository");
+});
+
 test("build refuses to overwrite its configuration through an alias", () => {
   const root = stage("library");
   const config = join(root, "rill-compiler.json");
