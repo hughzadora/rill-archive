@@ -100,8 +100,8 @@ Download versioned compiler tarballs and their checksums from
 
 ## Development
 
-Full validation runs on Linux. Bootstrap Bun from `packageManager` in
-[package.json](package.json) and uv and just from [toolchain/versions.json][versions].
+Full validation runs on Linux. Bootstrap Bun from [.bun-version](.bun-version)
+and uv and just from [toolchain/versions.json][versions].
 The [CI workflow][ci] uses the same tasks and the [compiler's tool manifest][quality-versions]
 for Semgrep and the checksum-verified OpenAPI comparator.
 

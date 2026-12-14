@@ -27,6 +27,7 @@ function withGitRepo(run: (repo: string) => void) {
     assertOk(git(repo, ["config", "user.name", "Rill test"]));
     assertOk(git(repo, ["config", "user.email", "rill-test@example.invalid"]));
     mkdirSync(join(repo, ".git", "hooks"), { recursive: true });
+    writeFileSync(join(repo, "oxfmt.json"), readFileSync(join(ROOT, "oxfmt.json")));
     writeFileSync(join(repo, "lefthook.yml"), readFileSync(join(ROOT, "lefthook.yml")));
     writeFileSync(
       join(repo, "commitlint.config.mjs"),

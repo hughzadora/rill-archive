@@ -15,11 +15,10 @@ const commit = execFileSync("git", ["rev-parse", "--verify", `${source}^{commit}
   encoding: "utf8",
 }).trim();
 if (commit !== source) throw new Error(`Expected the source commit itself, got ${commit}`);
-const { packageManager } = JSON.parse(
-  execFileSync("git", ["show", `${commit}:package.json`], { encoding: "utf8" }),
-);
-if (`bun@${Bun.version}` !== packageManager)
-  throw new Error(`Expected ${packageManager}, got bun@${Bun.version}`);
+const expectedBun = execFileSync("git", ["show", `${commit}:.bun-version`], {
+  encoding: "utf8",
+}).trim();
+if (Bun.version !== expectedBun) throw new Error(`Expected Bun ${expectedBun}, got ${Bun.version}`);
 
 const stage = mkdtempSync(join(tmpdir(), "rill-release-"));
 const destination = resolve(output);

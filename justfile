@@ -11,7 +11,8 @@ install: toolchain
 
 toolchain:
     test "$(uname -sm)" = 'Linux x86_64'
-    bun -e 'if (require("./package.json").packageManager !== `bun@${Bun.version}`) throw Error(`Unexpected Bun ${Bun.version}`)'
+    test "$(bun --version)" = "$(<.bun-version)"
+    jq -e --arg pin "bun@$(<.bun-version)" '.packageManager == $pin' package.json
     just --version | grep -Fx "just $(bun toolchain/version.ts just)"
     uv --version | cut -d ' ' -f1,2 | grep -Fx "uv $(bun toolchain/version.ts uv)"
 
@@ -61,7 +62,7 @@ format-check:
     bun --bun run oxfmt --check -c oxfmt.json .
 
 format:
-    bun --bun run oxfmt .
+    bun --bun run oxfmt -c oxfmt.json .
 
 typecheck:
     bun --bun run tsrs --noEmit

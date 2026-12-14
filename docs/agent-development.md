@@ -26,8 +26,10 @@ workspace. Its version belongs to `plugin.json`, and the compiler's to its own
 `package.json`. The host manifest and lockfile are checked mirrors. Future
 Standard and API workspaces are separate responsibilities, not empty packages.
 
-- Root `package.json` pins Bun via `packageManager` and JS tooling via exact
-  devDependencies. Bun installs from `bun.lock`. No Node runtime is needed.
+- `.bun-version` pins Bun for bootstrap and commit-derived packaging. Root
+  `packageManager` is a checked mirror for Turbo, not a second authority.
+  Root `package.json` pins JS tools with exact devDependencies. Bun installs
+  from `bun.lock`. No Node runtime is needed.
 - `toolchain/versions.json` pins uv, managed Python, just, rumdl, Typos, Tombi,
   Ruff and the host CLI. `packages/rill-compiler/quality/versions.json` owns
   Semgrep and oasdiff, including the Linux archive checksum.
@@ -49,7 +51,9 @@ Standard and API workspaces are separate responsibilities, not empty packages.
 - `just semgrep` checks first-party sources including tests with the shipped
   rules, then runs the full public `p/default` pack with metrics disabled.
   Three Pro-only module matchers cannot run on the community engine; their
-  exact IDs are listed in the recipe. The package suite verifies all eight
+  exact IDs are listed in the recipe. Recheck them on scanner or ruleset
+  upgrades and remove exclusions as soon as the community engine can run
+  them. The package suite verifies all eight
   bundled rules with positive and negative examples. Neither scan is cached.
 - `just check` also enforces README drift, release mirrors and strict host
   validation for the marketplace and plugin. CodeQL remains an independent

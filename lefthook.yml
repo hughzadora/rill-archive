@@ -8,7 +8,7 @@ pre-commit:
       run: bun --bun run oxlint {staged_files}
     format:
       glob: "*.{js,mjs,cjs,ts,tsx,json,jsonc,yml,yaml,md}"
-      run: bun --bun run oxfmt --check {staged_files}
+      run: bun --bun run oxfmt --check -c oxfmt.json {staged_files}
 commit-msg:
   commands:
     commitlint:

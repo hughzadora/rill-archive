@@ -29,7 +29,7 @@ python3 -m venv "$tools/venv"
 . "$tools/venv/bin/activate"
 python -m pip install "uv==$(jq -r .uv toolchain/versions.json)"
 uv pip install "rust-just==$(jq -r .just toolchain/versions.json)"
-bun_version=$(jq -r '.packageManager | split("@")[1]' package.json)
+bun_version=$(<.bun-version)
 mkdir "$tools/download" "$tools/extracted"
 base="https://github.com/oven-sh/bun/releases/download/bun-v${bun_version}"
 curl -fsSL "$base/bun-linux-x64.zip" -o "$tools/download/bun-linux-x64.zip"

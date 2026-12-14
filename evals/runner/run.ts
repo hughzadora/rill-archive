@@ -173,6 +173,10 @@ async function runSandbox(
       };
     }
   } catch (error) {
+    if (child.pid && child.exitCode === null && child.signalCode === null) {
+      child.kill("SIGKILL");
+      await Promise.allSettled([exit]);
+    }
     return {
       status: null,
       stdout: "",
