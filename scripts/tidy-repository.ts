@@ -25,6 +25,17 @@ const worktrees = () =>
     .filter((line) => line.startsWith("worktree "))
     .map((line) => line.slice("worktree ".length));
 
+// A pull request lands as a squash commit, so its branch is never an ancestor
+// of the base. `git cherry` compares the patches instead: a commit whose
+// change is already upstream is marked "-". A branch is landed when it is an
+// ancestor or every one of its commits is patch-equivalent to the base.
+const landed = (rev: string, cwd: string = root) => {
+  if (gitOk(["merge-base", "--is-ancestor", rev, base], cwd)) return true;
+  const result = spawnSync("git", ["cherry", base, rev], { cwd, encoding: "utf8" });
+  if (result.status !== 0) return false;
+  return !result.stdout.split("\n").some((line) => line.startsWith("+"));
+};
+
 let actions = 0;
 const runFrom = resolve(process.cwd());
 for (const path of worktrees()) {
@@ -34,10 +45,8 @@ for (const path of worktrees()) {
   const branch = git(["branch", "--show-current"], path);
   const detached = branch.length === 0;
   const merged =
-    (detached && gitOk(["merge-base", "--is-ancestor", "HEAD", base], path)) ||
-    (!detached &&
-      !protectedBranches.has(branch) &&
-      gitOk(["merge-base", "--is-ancestor", branch, base]));
+    (detached && landed("HEAD", path)) ||
+    (!detached && !protectedBranches.has(branch) && landed(branch, path));
   if (!merged) {
     console.log(`keep ${path} (${branch || "detached HEAD"}): not merged into ${base}`);
     continue;
@@ -60,10 +69,10 @@ for (const path of worktrees()) {
 const self = git(["branch", "--show-current"]);
 for (const branch of git(["branch", "--format", "%(refname:short)"]).split("\n")) {
   if (protectedBranches.has(branch) || branch === self) continue;
-  if (!gitOk(["merge-base", "--is-ancestor", branch, base])) continue;
+  if (!landed(branch)) continue;
   const occupied = worktrees().some((path) => git(["branch", "--show-current"], path) === branch);
   if (occupied) continue;
-  // The ancestor check above is the guard: `git branch -d` would compare with
+  // The landed check above is the guard: `git branch -d` would compare with
   // HEAD, which is not necessarily the base branch in this checkout.
   try {
     git(["branch", "-D", branch]);
@@ -75,11 +84,7 @@ for (const branch of git(["branch", "--format", "%(refname:short)"]).split("\n")
 }
 for (const path of worktrees()) {
   const branch = git(["branch", "--show-current"], path);
-  if (
-    branch &&
-    !protectedBranches.has(branch) &&
-    !gitOk(["merge-base", "--is-ancestor", branch, base])
-  ) {
+  if (branch && !protectedBranches.has(branch) && !landed(branch)) {
     console.log(`unmerged worktree ${path} (${branch}) left in place`);
   }
 }
