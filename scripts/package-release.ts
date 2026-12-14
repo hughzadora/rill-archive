@@ -71,11 +71,12 @@ function pack(workspace: string, component: string) {
 
 // Bun preserves file permissions in tar headers, including generated declarations.
 const priorMask = process.umask(0o002);
+// One timestamp keeps both archives reproducible regardless of when they are built.
+const mtime = "2026-12-14T15:44:08Z";
 try {
   mkdirSync(root);
   mkdirSync(archives);
-  // Preserve the original candidate tar timestamp in UTC.
-  const archive = ["-c", "tar.umask=0002", "archive", "--mtime=2026-12-14T15:44:08Z"];
+  const archive = ["-c", "tar.umask=0002", "archive", `--mtime=${mtime}`];
   execFileSync("tar", ["-xpf", "-", "-C", root], {
     input: execFileSync("git", [...archive, tree], { maxBuffer: 64 * 1024 * 1024 }),
   });
@@ -103,7 +104,7 @@ try {
   const { repository } = manifest(`${compiler}/package.json`);
   execFileSync("tar", [
     "--sort=name",
-    "--mtime=2026-12-14T15:44:08Z",
+    "--mtime=" + mtime,
     "--owner=0",
     "--group=0",
     "--numeric-owner",
