@@ -28,5 +28,15 @@ export function readProject(root: string) {
       packages: Object.entries(dependencies),
     };
   }
-  return { standard, release, toolPins };
+  function apiPins() {
+    if (!features.api) return;
+    const deps: Record<string, string> = read("apps/api/package.json").dependencies;
+    return {
+      standardZod: String(read("packages/standard/package.json").dependencies.zod),
+      zod: deps.zod,
+      hono: deps.hono,
+      openapi: deps["@hono/zod-openapi"],
+    };
+  }
+  return { standard, release, toolPins, apiPins };
 }
