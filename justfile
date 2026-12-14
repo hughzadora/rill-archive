@@ -107,6 +107,7 @@ version-bump: build
     bun run bump:version
     bun run sync:metadata
     bun install
+    just readme-build
 
 [positional-arguments]
 release-preview commit destination:
