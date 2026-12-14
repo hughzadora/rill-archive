@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -65,10 +66,9 @@ test("packed consumer gets the public API and both CLI binaries only", () => {
       join(packageRoot, "fixtures/library/rill-compiler.json"),
       join(consumer, "rill-compiler.json"),
     );
-    mkdirSync(join(consumer, ".github"), { recursive: true });
     cpSync(
-      join(packageRoot, "fixtures/library/repo-metadata.json"),
-      join(consumer, ".github/repo-metadata.json"),
+      join(packageRoot, "fixtures/library/readme.source.md"),
+      join(consumer, "readme.source.md"),
     );
     writeFileSync(join(consumer, "LICENSE"), "MIT\n");
     const compiler = join(consumer, "node_modules/.bin/rill-compiler");
@@ -80,6 +80,10 @@ test("packed consumer gets the public API and both CLI binaries only", () => {
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
     }
+
+    const readme = readFileSync(join(consumer, "README.md"), "utf8");
+    expect(readme).toContain("# Atelier");
+    expect(readme).toContain("https://img.shields.io/badge/version-1.2.3-blue");
 
     mkdirSync(join(consumer, "src"));
     writeFileSync(join(consumer, ".gitignore"), "node_modules/\n");
