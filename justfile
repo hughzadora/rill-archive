@@ -94,11 +94,6 @@ version-check:
     bash scripts/version-check.sh
 
 workflow-lint:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    # actionlint runs shellcheck on embedded scripts; point it at the pinned
-    # binary so a mise shim with no version set cannot break the gate.
-    export PATH="$(bash toolchain/tool.sh dir shellcheck):$PATH"
     bash toolchain/tool.sh actionlint
 
 workflow-prerun: workflow-lint
@@ -118,6 +113,8 @@ release-package commit destination:
 tidy:
     bun scripts/tidy-repository.ts
 
+# The Python-distributed tools run through uv, which pins the version without a
+# local install. The release-binary tools go through toolchain/tool.sh.
 markdown:
     uv tool run --from "rumdl==$(bun toolchain/version.ts rumdl)" rumdl check .
 

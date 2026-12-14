@@ -37,7 +37,7 @@ jobs:
         id: pins
         run: |
           set -euo pipefail
-          jq -er '. as $pins | ("uv", "just") as $tool |
+          jq -er '. as $pins | ("uv", "just", "shellcheck", "editorconfig-checker") as $tool |
             $pins[$tool] | if test("^[0-9]+[.][0-9]+[.][0-9]+$") then
               "\($tool)=\(.)" else error("invalid bootstrap pin") end' toolchain/versions.json >> "$GITHUB_OUTPUT"
 
@@ -55,11 +55,16 @@ jobs:
           enable-cache: false
           cache-suffix: ci
 
-      - name: Install just
+      - name: Install just and the release-binary tools
         if: env.ACT != 'true'
         uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
         with:
-          tool: just@${{ steps.pins.outputs.just }}
+          # These come from maintained manifests, so the recipes run the pinned
+          # binary from PATH instead of downloading an archive themselves.
+          tool: >-
+            just@${{ steps.pins.outputs.just }},
+            shellcheck@${{ steps.pins.outputs.shellcheck }},
+            editorconfig-checker@${{ steps.pins.outputs['editorconfig-checker'] }}
 
       - name: Install frozen workspace and managed Python
         run: |

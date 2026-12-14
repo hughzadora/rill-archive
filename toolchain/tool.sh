@@ -47,6 +47,13 @@ case "$tool" in
   *) printf 'No download for %s\n' "$tool" >&2; exit 2 ;;
 esac
 
+# actionlint lints the shell embedded in workflows and looks shellcheck up on
+# PATH. A stale shim there must not decide which shellcheck runs.
+if [[ $tool == actionlint ]]; then
+  PATH="$(bash "$0" dir shellcheck):$PATH"
+  export PATH
+fi
+
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/rill-toolchain/$tool-$version-linux-amd64"
 if [[ $(cat "$cache/.archive-sha256" 2>/dev/null) != "$checksum" ]]; then
   temp=$(mktemp -d)
