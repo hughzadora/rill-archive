@@ -1,13 +1,22 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { checksums, verifyAsset } from "./release-integrity";
+import { appCode, manifests, marketplaceRoot, pluginRoot, workspaces } from "../src/layout";
 
-const compiler = "packages/rill-compiler";
-const standard = "packages/standard";
-const plugin = "plugins/rill";
+const compiler = workspaces.compiler;
+const standard = workspaces.standard;
+const plugin = pluginRoot;
 const [source, output, mode] = process.argv.slice(2);
 if (!/^[0-9a-f]{40}$/.test(source ?? "") || !output) {
   throw new Error("Usage: just release-package <full-source-commit> <new-directory>");
@@ -46,8 +55,7 @@ function manifest(path: string) {
   return data;
 }
 
-function asset(component: string, version: string) {
-  const name = `${component}-${version}.tgz`;
+function asset(name: string, version: string) {
   const sha256 = createHash("sha256")
     .update(readFileSync(join(archives, name)))
     .digest("hex");
@@ -55,10 +63,11 @@ function asset(component: string, version: string) {
   return { name, version, sha256, commit };
 }
 
-function pack(workspace: string, component: string) {
-  const { version } = manifest(`${workspace}/package.json`);
+function pack(unit: "compiler" | "standard") {
+  const { version } = manifest(manifests[unit]);
+  const before = new Set(readdirSync(archives));
   bun(
-    join(root, workspace),
+    join(root, workspaces[unit]),
     "pm",
     "pack",
     "--ignore-scripts",
@@ -66,7 +75,10 @@ function pack(workspace: string, component: string) {
     archives,
     "--quiet",
   );
-  return asset(component, version);
+  // The packer names the archive, so the release names the archive it wrote.
+  const created = readdirSync(archives).filter((file) => !before.has(file));
+  if (created.length !== 1) throw new Error(`Expected one archive from ${unit}`);
+  return asset(created[0], version);
 }
 
 // Bun preserves file permissions in tar headers, including generated declarations.
@@ -80,12 +92,7 @@ try {
   execFileSync("tar", ["-xpf", "-", "-C", root], {
     input: execFileSync("git", [...archive, tree], { maxBuffer: 64 * 1024 * 1024 }),
   });
-  for (const path of [
-    "plugin.json",
-    `${plugin}/.claude-plugin/plugin.json`,
-    `${compiler}/package.json`,
-    `${standard}/package.json`,
-  ]) {
+  for (const path of [manifests.plugin, manifests.host, manifests.compiler, manifests.standard]) {
     const file = join(root, path);
     const data = JSON.parse(readFileSync(file, "utf8"));
     data.version = version;
@@ -100,8 +107,9 @@ try {
   bun(root, "install", "--frozen-lockfile", "--ignore-scripts");
   bun(root, "scripts/check-release-versions.ts");
   bun(join(root, standard), "run", "build");
-  manifest("plugin.json");
-  const { repository } = manifest(`${compiler}/package.json`);
+  manifest(manifests.plugin);
+  const { repository } = manifest(manifests.compiler);
+  const pluginArchive = `${appCode}-${version}.tgz`;
   execFileSync("tar", [
     "--sort=name",
     "--mtime=" + mtime,
@@ -109,18 +117,14 @@ try {
     "--group=0",
     "--numeric-owner",
     "-czf",
-    join(archives, `rill-${version}.tgz`),
+    join(archives, pluginArchive),
     "-C",
     root,
-    "plugin.json",
-    ".claude-plugin",
+    manifests.plugin,
+    marketplaceRoot,
     plugin,
   ]);
-  const assets = [
-    asset("rill", version),
-    pack(compiler, "rill-compiler"),
-    pack(standard, "rill-standard"),
-  ];
+  const assets = [asset(pluginArchive, version), pack("compiler"), pack("standard")];
   mkdirSync(destination);
   if (!preview)
     for (const { name } of assets) copyFileSync(join(archives, name), join(destination, name));

@@ -1,6 +1,7 @@
 import { createStandard } from "@rill/standard";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { manifests } from "./layout";
 
 export function readProject(root: string) {
   const read = (file: string) => JSON.parse(readFileSync(resolve(root, file), "utf8"));
@@ -9,9 +10,9 @@ export function readProject(root: string) {
   const { appCode, features } = standard.APP_SCHEMA;
   if (manifest.name !== appCode) throw new Error("Root name must match appCode");
   const units = {
-    plugin: features.claudePlugin && "plugin.json",
-    compiler: features.compiler && "packages/rill-compiler/package.json",
-    standard: features.standard && "packages/standard/package.json",
+    plugin: features.claudePlugin && manifests.plugin,
+    compiler: features.compiler && manifests.compiler,
+    standard: features.standard && manifests.standard,
   };
   function release(unit: keyof typeof units) {
     const file = units[unit];
@@ -30,9 +31,9 @@ export function readProject(root: string) {
   }
   function apiPins() {
     if (!features.api) return;
-    const deps: Record<string, string> = read("apps/api/package.json").dependencies;
+    const deps: Record<string, string> = read(manifests.api).dependencies;
     return {
-      standardZod: String(read("packages/standard/package.json").dependencies.zod),
+      standardZod: String(read(manifests.standard).dependencies.zod),
       zod: deps.zod,
       hono: deps.hono,
       openapi: deps["@hono/zod-openapi"],
