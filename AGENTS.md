@@ -98,6 +98,9 @@ behavior.
 - Prefer maintained upstream tools and native host, Bun, and GitHub features.
   Custom code only for Rill-specific behavior upstream cannot express.
 - New code must be type-correct and satisfy the required security controls.
+- Every repository carries a mandatory `.editorconfig` as the base formatting
+  contract, verified with pinned editorconfig-checker; precise formatters may
+  override individual values but the baseline covers everything else.
 - Each external tool version has one authoritative source beside its
   enforcement code; CI and `just` read that source rather than duplicating
   versions.

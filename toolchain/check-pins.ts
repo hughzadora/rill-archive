@@ -41,6 +41,10 @@ requireExact("oasdiff", quality.oasdiff);
 requireChecksum("oasdiff-linux-amd64-sha256", quality["oasdiff-linux-amd64-sha256"]);
 requireChecksum("gitleaks-linux-amd64-sha256", versions["gitleaks-linux-amd64-sha256"]);
 requireChecksum("shellcheck-linux-amd64-sha256", versions["shellcheck-linux-amd64-sha256"]);
+requireChecksum(
+  "editorconfig-checker-linux-amd64-sha256",
+  versions["editorconfig-checker-linux-amd64-sha256"],
+);
 
 const pythonSource =
   execFileSync("git", [

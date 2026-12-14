@@ -26,7 +26,7 @@ hooks-install:
 commits base head:
     bun --bun run commitlint --from "$1" --to "$2" --verbose
 
-check: toolchain build pins metadata-check lint shell secrets format-check typecheck architecture deadcode markdown spelling toml python readme-check release-versions test semgrep plugin-validate
+check: toolchain build pins metadata-check lint shell secrets editorconfig format-check typecheck architecture deadcode markdown spelling toml python readme-check release-versions test semgrep plugin-validate
 
 [positional-arguments]
 standard-pack destination: build
@@ -146,6 +146,19 @@ secrets-gitleaks:
     if [ "$git_status" -ne 0 ] || [ "$dir_status" -ne 0 ] || [ "$failed" -ne 0 ]; then
       exit 1
     fi
+
+editorconfig:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    test -f .editorconfig || { echo "editorconfig: .editorconfig is mandatory" >&2; exit 1; }
+    temp="$(mktemp -d)"; trap 'rm -rf "$temp"' EXIT
+    version="$(bun toolchain/version.ts editorconfig-checker)"
+    asset="editorconfig-checker-linux-amd64.tar.gz"
+    curl --fail --silent --show-error --location "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v${version}/${asset}" --output "$temp/$asset"
+    printf '%s  %s\n' "$(bun toolchain/version.ts editorconfig-checker-linux-amd64-sha256)" "$temp/$asset" | sha256sum --check --strict
+    tar -xzf "$temp/$asset" -C "$temp" editorconfig-checker
+    "$temp/editorconfig-checker" --version
+    "$temp/editorconfig-checker"
 
 shell:
     #!/usr/bin/env bash

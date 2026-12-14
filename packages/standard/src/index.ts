@@ -18,6 +18,7 @@ export const mandatoryTools = Object.freeze([
   "oxfmt",
   "gitleaks",
   "shellcheck",
+  "editorconfig-checker",
 ] as const);
 
 export const ToolchainSchema = z
