@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Git exports these for hooks; they would redirect the clone commands below at
+# the caller's repository instead of the temporary one.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 base=$(git rev-parse origin/test)
 head=$(git rev-parse HEAD)
 branch=$(git branch --show-current)
