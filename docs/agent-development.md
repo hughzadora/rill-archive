@@ -97,17 +97,29 @@ start at `0.0.100` and development increments the patch digit only.
 
 ## Work intake and scope
 
+The Rill workflow is intent to approved design to delivery. Classify the request
+first: a fully specified, low-risk, bounded change proceeds without
+brainstorming, while ambiguous or consequential intent enters discovery.
+
 1. Read the parent issue and the owning child issue completely. The parent owns
    program-level decisions and final acceptance; the child owns the current
    unit's scope and observable acceptance.
-2. Check the latest `test` SHA, branch protections, CI status, and worktree
+2. Inspect the repository, issues, code, docs, constraints, and tools before
+   asking anything. Never ask the Owner for context that already exists.
+3. Clarify intent, then grill the design for assumptions, feasibility,
+   dependencies, risk, cost, and maintenance.
+4. Present the viable approaches with one recommendation and obtain explicit
+   design approval before non-trivial implementation.
+5. Produce the design or spec under `docs/specs/`, then the phased plan and one
+   GitHub issue per unit with its native blocked-by dependencies.
+6. Check the latest `test` SHA, branch protections, CI status, and worktree
    state before editing.
-3. Use the session's native Todo task for visible progress, one per GitHub
+7. Use the session's native Todo task for visible progress, one per GitHub
    child issue.
-4. Surface unresolved product or architecture choices through the host's
+8. Surface unresolved product or architecture choices through the host's
    native decision mechanism. Routine technical choices are the agent's
    responsibility.
-5. Keep a change within the owning issue. New work needs a new linked issue
+9. Keep a change within the owning issue. New work needs a new linked issue
    and branch, not a silently widened scope.
 
 ## Branch, worktree, and integration lifecycle
@@ -171,6 +183,14 @@ Behavioral evaluation has its own isolation, baseline evidence, and runner
 contract in [evals/README.md](../evals/README.md). Model-backed runs need the
 stated filesystem boundary, credentials, and budget, and are not part of
 `just check`.
+
+The workflow smoke test is `scripts/smoke-workflow.sh`. It drives a real
+interactive Claude Code session in a pty with a throwaway workspace and config
+directory, because `claude plugin eval` and `claude -p` never offer
+`AskUserQuestion`. It proves that a material decision opens the native question
+dialog and that routine facts and trivial bounded changes do not. Like the
+model-backed evals, it needs a signed-in account and network access and is run
+by hand, not in `just check`.
 
 ## Releasing
 

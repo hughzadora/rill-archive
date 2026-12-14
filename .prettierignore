@@ -1,2 +1,4 @@
-# Vendored upstream sources recorded in the rill-heritage register; keep verbatim.
+# Rill-adapted upstream sources recorded in the rill-heritage register. The
+# brainstorming bundle still contains verbatim upstream material; keep its
+# vendored prose and scripts untouched until #196 rewrites them.
 plugins/rill/skills/brainstorming/

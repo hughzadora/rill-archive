@@ -1,9 +1,9 @@
-# Vendored upstream sources recorded in the rill-heritage register; keep verbatim.
-exclude = [
-  "plugins/rill/skills/brainstorming",
-  "plugins/rill/skills/grill-me",
-  "plugins/rill/skills/grilling",
-]
+# Rill-adapted upstream sources recorded in the rill-heritage register. The
+# brainstorming bundle still contains verbatim upstream material (scripts,
+# visual companion), so its prose is excluded from the repository's Markdown
+# rules until #196 rewrites it. grill-me and grilling are Rill-native and are
+# checked normally.
+exclude = ["plugins/rill/skills/brainstorming"]
 
 [MD033]
 allowed-elements = ["a", "details", "img", "p", "summary"]

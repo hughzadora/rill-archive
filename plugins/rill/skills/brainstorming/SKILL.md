@@ -33,7 +33,7 @@ Before you start implementing, you must, in order:
    human partner pick one (see Lay out the approaches).
 2. Write the design doc, short or full (see Size the Work).
 3. Get their approval of that doc.
-4. Invoke the superpowers:writing-plans skill.
+4. Turn the approved design into the Rill-native plan (see Plan the Work).
 
 If nothing is open when you write your first message and there's one
 sensible way, steps 1 to 3 happen in that message (see Your First
@@ -303,6 +303,22 @@ calls you made so they can check those while reading. That's the only
 round of questions the check produces. Without a subagent tool, read the
 document as that builder yourself.
 
+## Plan the Work
+
+Once the design is approved, the plan is Rill's, not another skill's:
+
+1. Write the approved design or spec under `docs/specs/`, committed by path so
+   nothing else already staged goes in with it.
+2. Break the design into phased, independently verifiable units of work. Each
+   phase names its outcome, its acceptance, and what it depends on.
+3. Create one GitHub issue per unit with `gh issue create`. Record the native
+   blocked-by dependencies with the repository's issue-link mechanism, never a
+   parallel tracker.
+4. Keep one native Todo task per in-flight issue through the host's task list.
+   The issue stays the record; the task only shows live progress.
+5. Start only after the plan and its issues exist, and never build a later
+   phase before the phase it depends on is integrated.
+
 <HARD-GATE>
 Nothing gets built until your human partner approves the design: the
 change itself when you showed it whole, the short design doc for a small
@@ -316,8 +332,8 @@ and the gate goes with it. A spike they said yes to may be built; it
 stays labeled throwaway, and keeping what it produced is a new request
 that comes back through this gate.
 
-After the design doc is approved, the next step is the plan: invoke
-superpowers:writing-plans and no other skill.
+After the design doc is approved, the next step is the plan (see Plan the
+Work), and no other skill.
 </HARD-GATE>
 
 ## Red Flags
