@@ -102,6 +102,13 @@ workflow-prerun: workflow-lint
 version:
     bash scripts/version.sh
 
+# Advance the release patch in the plugin manifest and refresh every mirror.
+version-bump: build
+    bun run bump:version
+    bun run sync:metadata
+    bun install
+    just readme-build
+
 [positional-arguments]
 release-preview commit destination:
     bun scripts/package-release.ts "$1" "$2" --preview

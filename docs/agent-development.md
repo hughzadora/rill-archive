@@ -199,13 +199,21 @@ by hand, not in `just check`.
 ## Releasing
 
 `main` is the trunk. `test` is the final external review gate. Run `just version`
-in a full clone. PRs simulate the integrated `test` tree. The calculation starts
-at `0.0.1-dev.1`: `GitVersion.yml` ignores commits and tags from before the
-restart, so no earlier version seeds it. GitVersion counts commits on the
-current target from there. An Owner baseline tag only seeds the counter when it
-is newer than that restart point. After a stable tag the patch target advances
-once. Use `+semver: minor` or `+semver: major` after a baseline tag or an
-explicit Owner tag to change the target.
+in a full clone. PRs simulate the integrated `test` tree.
+
+The release number is declared once, in `plugin.json`. `scripts/version.sh`
+reads it from the target commit and injects it into the disposable copy it
+calculates in, as GitVersion's `next-version`, so no other file carries a
+version literal. `GitVersion.yml` ignores commits and tags from before the
+restart, so the calculation has no earlier history to seed it, and GitVersion
+counts the commits on the current target from there. A development build
+therefore reads `<release>-dev.N`.
+
+Every feature change advances the patch with `just version-bump`, which
+rewrites the manifest and regenerates the compiler and Standard manifests, the
+host plugin manifest, the Bun lockfile and the README badge. A stable release
+is an Owner-pushed `vX.Y.Z` tag on `main` that names the declared release
+number; a tag that names another version is refused.
 
 The restart point is a fixed wall-clock cutoff, so the calculation has no
 history before it. Re-running the version workflow on an older commit fails

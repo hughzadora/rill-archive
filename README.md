@@ -9,7 +9,7 @@
 <p align="center">A Claude Code skill for scoping, verifying, and delivering software changes.</p>
 
 <p align="center">
-<a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.0.1--dev.1-blue" alt="Version 0.0.1-dev.1" /></a> <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/ci.yml" alt="ci.yml status" /></a>
+<a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.0.2-blue" alt="Version 0.0.2" /></a> <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/ci.yml" alt="ci.yml status" /></a>
 </p>
 
 [Why Rill](#why-rill) · [Install](#install) · [Try it](#try-it) ·
