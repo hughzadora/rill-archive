@@ -136,11 +136,13 @@ govern them:
   per worktree; concurrent tasks get their own worktrees.
 - Merge after the issue's required checks pass, then clean up the worktree and
   the branch immediately, with `just tidy` for the sweep.
-- `just tidy` checks `git merge-base --is-ancestor <branch> <base>`
-  (default `origin/test`), not ancestry against the current `HEAD`.
-  It keeps dirty, detached, unmerged and protected worktrees, the audited
-  root and the invoking checkout. It removes clean merged worktrees and uses
-  `git branch -D` only after rechecking ancestry and worktree occupancy.
+- `just tidy` decides landed work with `git merge-base --is-ancestor` and, for
+  a branch that landed as a squash commit, `git cherry <base> <branch>`
+  (default base `origin/test`). A squash-merged branch is never an ancestor of
+  the base, so ancestry alone would keep every landed branch. It keeps dirty,
+  detached, unlanded and protected worktrees, the audited root and the invoking
+  checkout. It removes clean landed worktrees and uses `git branch -D` only
+  after rechecking landing and worktree occupancy.
 - A clean `git worktree list` and `git branch` are part of completing a phase,
   not housekeeping to defer.
 - Start the next issue from the fresh `test` tip.
