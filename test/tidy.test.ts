@@ -17,21 +17,25 @@ function commit(root: string, files: Record<string, string>, message: string) {
     writeFileSync(file, content);
   }
   execFileSync("git", ["add", "."], { cwd: root });
-  execFileSync(
-    "git",
-    ["-c", "user.name=tidy", "-c", "user.email=tidy@example.invalid", "commit", "-m", message],
-    { cwd: root },
-  );
+  execFileSync("git", ["commit", "-m", message], { cwd: root });
 }
 
 function at(root: string, ...args: string[]) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8" });
 }
 
+// Fixture repos carry their own identity: CI runners have no global git user,
+// and both commit and merge need one.
+function initRepo(root: string) {
+  execFileSync("git", ["init", "-q", "-b", "test"], { cwd: root });
+  at(root, "config", "user.name", "tidy");
+  at(root, "config", "user.email", "tidy@example.invalid");
+}
+
 test("tidy removes merged worktrees and branches, protects live work, and always protects the session's own worktree", () => {
   const root = mkdtempSync(join(tmpdir(), "rill-tidy-"));
   try {
-    execFileSync("git", ["init", "-q", "-b", "test"], { cwd: root });
+    initRepo(root);
     commit(root, { "README.md": "# t\n" }, "init");
     execFileSync("git", ["worktree", "add", "-b", "feature/merged", join(root, "wt-merged")], {
       cwd: root,
@@ -88,7 +92,7 @@ test("tidy removes merged worktrees and branches, protects live work, and always
     ).toContain("test");
     // the worktree the command itself runs in is never removed
     const selfRoot = mkdtempSync(join(tmpdir(), "rill-tidy-self-"));
-    execFileSync("git", ["init", "-q", "-b", "test"], { cwd: selfRoot });
+    initRepo(selfRoot);
     commit(selfRoot, { "README.md": "# t\n" }, "init");
     execFileSync("git", ["worktree", "add", "-b", "feature/self", join(selfRoot, "wt")], {
       cwd: selfRoot,
