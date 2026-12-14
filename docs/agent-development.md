@@ -194,9 +194,19 @@ by hand, not in `just check`.
 
 ## Releasing
 
-One coordinated release batch per program, prepared once on `test` by
-`just release-prepare` and packaged from an exact commit by
-`just release-package`. Individual phases never bump versions or publish.
-Version authority and the candidate lifecycle are specified in
-[AGENTS.md](../AGENTS.md) and the
-[release README section](../README.md#development).
+Keep the independent authorities in [AGENTS.md](../AGENTS.md). For a new
+batch, `just release-prepare <new-directory>` reads `test` and requires a
+published baseline for every component and no pending release PR. It only
+writes local proposals. During development Release Please uses
+`always-bump-patch`. For historical comparisons, `last-release-sha` limits
+commit scanning globally. Evaluate components with different baselines
+separately. A comparison grants no permission to publish.
+
+Record each new archive name and SHA-256 once in `release/SHA256SUMS`.
+Preserve every previous line. Reusing an identity requires identical bytes.
+Run `just release-package <full-test-sha> <new-directory>` on a reviewed
+commit. It installs frozen dependencies, builds Standard and verifies all
+three hashes before copying any archive. Use the historical checkout and
+its own packaging command to recover older batches. Verify `SHA256SUMS`
+inside the output directory and retain `provenance.json` with the archives.
+Publication and promotion require separate Owner authorization.

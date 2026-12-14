@@ -69,3 +69,18 @@ jobs:
 
       - name: Linux gates including full public and custom Semgrep scans
         run: just check
+
+      - name: Rebuild and verify the coordinated candidate
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then
+            if git cat-file -e "$BASE:release/SHA256SUMS" 2>/dev/null; then
+              git show "$BASE:release/SHA256SUMS" > "$RUNNER_TEMP/previous"
+              cmp -n "$(wc -c < "$RUNNER_TEMP/previous")" "$RUNNER_TEMP/previous" release/SHA256SUMS
+              if cmp -s "$RUNNER_TEMP/previous" release/SHA256SUMS; then exit 0; fi
+            fi
+          fi
+          just release-package "$GITHUB_SHA" "$RUNNER_TEMP/candidate"
+          (cd "$RUNNER_TEMP/candidate" && sha256sum --check --strict SHA256SUMS)

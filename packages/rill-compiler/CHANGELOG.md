@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1 (candidate)
+
+- Enforce custom Semgrep rules even on annotated lines and scan `.mts` and
+  `.cts` sources.
+
 ## 0.8.0 (2026-12-14)
 
 ### ⚠ BREAKING CHANGES

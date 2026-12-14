@@ -1,84 +1,110 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
+import { checksums, verifyAsset } from "./release-integrity";
 
 const compiler = "packages/rill-compiler";
+const standard = "packages/standard";
 const plugin = "plugins/rill";
 const [source, output] = process.argv.slice(2);
 if (!/^[0-9a-f]{40}$/.test(source ?? "") || !output) {
   throw new Error("Usage: just release-package <full-source-commit> <new-directory>");
 }
 
-const commit = execFileSync("git", ["rev-parse", "--verify", `${source}^{commit}`], {
-  encoding: "utf8",
-}).trim();
+function git(...args: string[]) {
+  return execFileSync("git", args, { encoding: "utf8" }).trim();
+}
+
+const commit = git("rev-parse", "--verify", `${source}^{commit}`);
 if (commit !== source) throw new Error(`Expected the source commit itself, got ${commit}`);
-const expectedBun = execFileSync("git", ["show", `${commit}:.bun-version`], {
-  encoding: "utf8",
-}).trim();
+const expectedBun = git("show", `${commit}:.bun-version`);
 if (Bun.version !== expectedBun) throw new Error(`Expected Bun ${expectedBun}, got ${Bun.version}`);
-
-const stage = mkdtempSync(join(tmpdir(), "rill-release-"));
+const tree = git("rev-parse", `${commit}^{tree}`);
+const pins = checksums(git("show", `${commit}:release/SHA256SUMS`));
 const destination = resolve(output);
-try {
-  execFileSync("tar", ["-x", "-C", stage], {
-    input: execFileSync("git", [
-      "archive",
-      commit,
-      "plugin.json",
-      ".claude-plugin",
-      plugin,
-      compiler,
-    ]),
-  });
-  const compilerManifest = JSON.parse(readFileSync(join(stage, compiler, "package.json"), "utf8"));
-  const pluginManifest = JSON.parse(readFileSync(join(stage, "plugin.json"), "utf8"));
-  const hostManifest = JSON.parse(
-    readFileSync(join(stage, plugin, ".claude-plugin/plugin.json"), "utf8"),
-  );
-  if (pluginManifest.version !== hostManifest.version)
-    throw new Error("Plugin host version is stale");
+const stage = mkdtempSync(join(tmpdir(), "rill-release-"));
+const archives = join(stage, "archives");
+const root = join(stage, "source");
 
-  mkdirSync(destination);
-  execFileSync(process.execPath, ["pm", "pack", "--destination", destination, "--quiet"], {
-    cwd: join(stage, compiler),
-    stdio: "inherit",
+function bun(cwd: string, ...args: string[]) {
+  execFileSync(process.execPath, args, { cwd, stdio: "inherit" });
+}
+
+function manifest(path: string) {
+  const data = JSON.parse(readFileSync(join(root, path), "utf8"));
+  if (typeof data.version !== "string" || !/^\d+\.\d+\.\d+$/.test(data.version)) {
+    throw new Error(`Invalid release version in ${path}`);
+  }
+  return data;
+}
+
+function asset(component: string, version: string) {
+  const name = `${component}-${version}.tgz`;
+  const sha256 = createHash("sha256")
+    .update(readFileSync(join(archives, name)))
+    .digest("hex");
+  verifyAsset(pins, name, sha256);
+  return { name, version, sha256, commit };
+}
+
+function pack(workspace: string, component: string) {
+  const { version } = manifest(`${workspace}/package.json`);
+  bun(
+    join(root, workspace),
+    "pm",
+    "pack",
+    "--ignore-scripts",
+    "--destination",
+    archives,
+    "--quiet",
+  );
+  return asset(component, version);
+}
+
+// Bun preserves file permissions in tar headers, including generated declarations.
+const priorMask = process.umask(0o002);
+try {
+  mkdirSync(root);
+  mkdirSync(archives);
+  // Preserve the original candidate tar timestamp in UTC.
+  const archive = ["-c", "tar.umask=0002", "archive", "--mtime=2026-12-14T15:44:08Z"];
+  execFileSync("tar", ["-xpf", "-", "-C", root], {
+    input: execFileSync("git", [...archive, tree], { maxBuffer: 64 * 1024 * 1024 }),
   });
-  const pluginAsset = `rill-${pluginManifest.version}.tgz`;
+  bun(root, "install", "--frozen-lockfile", "--ignore-scripts");
+  bun(root, "scripts/check-release-versions.ts");
+  bun(join(root, standard), "run", "build");
+  const { version } = manifest("plugin.json");
+  const { repository } = manifest(`${compiler}/package.json`);
   execFileSync("git", [
-    "archive",
+    ...archive,
     "--format=tar.gz",
     "-o",
-    join(destination, pluginAsset),
-    commit,
+    join(archives, `rill-${version}.tgz`),
+    tree,
     "plugin.json",
     ".claude-plugin",
     plugin,
   ]);
   const assets = [
-    { name: pluginAsset, version: pluginManifest.version },
-    { name: `rill-compiler-${compilerManifest.version}.tgz`, version: compilerManifest.version },
-  ].map((asset) => ({
-    ...asset,
-    sha256: createHash("sha256")
-      .update(readFileSync(join(destination, asset.name)))
-      .digest("hex"),
-  }));
+    asset("rill", version),
+    pack(compiler, "rill-compiler"),
+    pack(standard, "rill-standard"),
+  ];
+  mkdirSync(destination);
+  for (const { name } of assets) copyFileSync(join(archives, name), join(destination, name));
   writeFileSync(
     join(destination, "SHA256SUMS"),
     assets.map(({ name, sha256 }) => `${sha256}  ${name}\n`).join(""),
   );
   writeFileSync(
     join(destination, "provenance.json"),
-    JSON.stringify(
-      { repository: compilerManifest.repository, commit, bun: Bun.version, assets },
-      null,
-      2,
-    ) + "\n",
+    JSON.stringify({ repository, commit, tree, bun: Bun.version, assets }, null, 2) + "\n",
   );
   console.log(`Packaged ${commit} in ${destination}`);
 } finally {
+  process.umask(priorMask);
   rmSync(stage, { recursive: true, force: true });
 }

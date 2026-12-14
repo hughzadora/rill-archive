@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.3 (candidate)
+
+- Add intent review, design approval and optional local visual brainstorming.
+- Include the rebuild migration skill and upstream attribution.
+
 ## 0.8.0 (2026-12-14)
 
 ### Breaking changes
