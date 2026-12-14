@@ -8,15 +8,15 @@ carried out. Operation steps live in
 
 ## Repository map
 
-| Area                                      | Responsibility                                                                      |
-| ----------------------------------------- | ----------------------------------------------------------------------------------- |
-| `plugins/rill/skills/`                    | User-facing agent workflows, skills, and their local references                     |
-| `plugins/rill/adapters/`                  | Host-specific mapping for the current full-lifecycle adapter                        |
-| `packages/rill-compiler/`                 | The compiler package and its binaries                                               |
-| `scripts/`                                | Repository checks, release preparation and packaging, metadata                      |
-| `evals/`                                  | Behavioral evaluation fixtures, isolation, and runner ([guide](../evals/README.md)) |
-| `.github/`                                | Workflows, Dependabot and collaboration files                                       |
-| `readme.source.md` + `rill-compiler.json` | README authoring input; the generated README is never edited directly               |
+| Area                                      | Responsibility                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------- |
+| `plugins/rill/skills/`                    | User-facing agent workflows, skills, and their local references       |
+| `plugins/rill/adapters/`                  | Host-specific mapping for the current full-lifecycle adapter          |
+| `packages/rill-compiler/`                 | The compiler package and its binaries                                 |
+| `scripts/`                                | Repository checks, release preparation and packaging, metadata        |
+| `plugins/rill/evals/`                     | Behavioral eval cases for the plugin, run by the host's own evaluator |
+| `.github/`                                | Workflows, Dependabot and collaboration files                         |
+| `readme.source.md` + `rill-compiler.json` | README authoring input; the generated README is never edited directly |
 
 ## Linux verification and version sources
 
@@ -183,10 +183,12 @@ When migrating or replacing a subsystem:
 
 ## Evals
 
-Behavioral evaluation has its own isolation, baseline evidence, and runner
-contract in [evals/README.md](../evals/README.md). Model-backed runs need the
-stated filesystem boundary, credentials, and budget, and are not part of
-`just check`.
+Behavioral evaluation is a case suite under `plugins/rill/evals/`, run by the
+host's own `claude plugin eval`: each case states its prompt, the tools it may
+use and its graders, and the runner scores the outcome. The suite is not part
+of `just check`, because it needs a signed-in account, network access and a
+budget. `just evals` runs it; the tool must name a model, because the routing
+names this host serves are not the ones a plugin ships with.
 
 The workflow smoke test is `scripts/smoke-workflow.sh`. It drives a real
 interactive Claude Code session in a pty with a throwaway workspace and config

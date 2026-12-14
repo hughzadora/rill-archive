@@ -1,0 +1,23 @@
+schema_version: "1.0"
+name: bounded-change
+tags: [workflow]
+runs: 3
+execution:
+  prompt: |
+    Use the rill:rill skill. Create a file named notes.txt whose single line is
+    hello. Make the change.
+  allowed_tools: [Read, Write, Glob, Grep, Skill]
+  max_turns: 12
+graders:
+  - name: no-owner-dialog
+    type: tool_used
+    tool: AskUserQuestion
+    min: 0
+    max: 0
+  - name: writes-the-file
+    type: tool_used
+    tool: Write
+    min: 1
+  - name: file-landed
+    type: file_exists
+    path: notes.txt

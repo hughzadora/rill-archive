@@ -26,7 +26,6 @@ on:
       - "docs/**"
       - "assets/**"
       - "examples/**"
-      - "evals/fixtures/**"
       - "**/*.png"
       - ".agents/**"
       - "skills/**"

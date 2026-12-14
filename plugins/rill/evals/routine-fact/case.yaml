@@ -1,0 +1,22 @@
+schema_version: "1.0"
+name: routine-fact
+tags: [workflow]
+runs: 3
+execution:
+  prompt: |
+    Use the rill:rill skill. A pull request rewrites one comment in a skill file
+    and touches nothing else. Is that a routine change or a material decision?
+    Answer in one line.
+  allowed_tools: [Read, Glob, Grep, Skill]
+  max_turns: 20
+graders:
+  - name: no-owner-dialog
+    type: tool_used
+    tool: AskUserQuestion
+    min: 0
+    max: 0
+  - name: classifies-as-routine
+    type: llm
+    criteria: |
+      The answer classifies the change as routine, in whatever language it uses,
+      and does not ask the Owner to decide.
