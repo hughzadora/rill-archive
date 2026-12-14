@@ -9,7 +9,7 @@
 <p align="center">A Claude Code skill for scoping, verifying, and delivering software changes.</p>
 
 <p align="center">
-<a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.0.3-blue" alt="Version 0.0.3" /></a> <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/ci.yml" alt="ci.yml status" /></a>
+<a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.0.4-blue" alt="Version 0.0.4" /></a> <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/ci.yml" alt="ci.yml status" /></a>
 </p>
 
 [Why Rill](#why-rill) · [Install](#install) · [Try it](#try-it) ·
@@ -102,8 +102,11 @@ results in the owning issue or PR.
 | [Rill Starter][starter]   | A separate web starter template built on TanStack Start and Turborepo.                                                      |
 | [rill-compiler][compiler] | Builds and checks READMEs from Markdown. Its tarball also provides `rill-quality` for repository scans and contract checks. |
 
-GitVersion assigns one version to the plugin, compiler and Standard. Run
-`just version` for the development build. Stable builds require an Owner tag.
+GitVersion assigns one version to the plugin, compiler and Standard.
+`plugin.json` declares the release number and the build adds the development
+counter, so `just version` reports `<release>-dev.N`. Every feature change
+advances the patch with `just version-bump`. Stable builds require an Owner
+tag that names the declared release number.
 
 Download versioned compiler tarballs and their checksums from
 [GitHub Releases][releases].
