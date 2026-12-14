@@ -19,6 +19,21 @@ function derive(file: string, update: (current: Record<string, unknown>) => obje
   if (!isDeepStrictEqual(current, next)) changes.set(file, JSON.stringify(next, null, 2) + "\n");
 }
 
+function syncVersions() {
+  // The root plugin manifest is the one source for the shared version; every
+  // other release unit mirrors it.
+  if (!features.claudePlugin) return;
+  const { version } = release("plugin");
+  for (const [enabled, workspace] of [
+    [features.compiler, "packages/rill-compiler"],
+    [features.standard, "packages/standard"],
+  ] as const) {
+    if (!enabled) continue;
+    const file = `${workspace}/package.json`;
+    derive(file, (current) => ({ ...current, version }));
+  }
+}
+
 function syncPlugin() {
   if (!features.claudePlugin) return;
   const { marketplace, category } = features.claudePlugin;
@@ -63,6 +78,7 @@ function syncCli() {
 
 if (features.compiler) release("compiler");
 if (features.standard) release("standard");
+syncVersions();
 syncPlugin();
 syncCli();
 if (mode === "check") {
