@@ -3,12 +3,16 @@ import { rmSync } from "node:fs";
 import { resolve } from "node:path";
 
 const args = process.argv.slice(2);
-function value(flag: string): string | undefined {
-  const index = args.indexOf(flag);
+function flag(name: string): string | undefined {
+  const index = args.indexOf(name);
   return index >= 0 && args[index + 1] ? resolve(args[index + 1]) : undefined;
 }
-const root = value("--root") ?? process.cwd();
-const base = args[args.indexOf("--base") + 1] ?? "origin/test";
+function rawFlag(name: string): string | undefined {
+  const index = args.indexOf(name);
+  return index >= 0 ? args[index + 1] : undefined;
+}
+const root = flag("--root") ?? process.cwd();
+const base = rawFlag("--base") ?? "origin/test";
 const protectedBranches = new Set(["main", "test"]);
 
 const git = (gitArgs: string[], cwd: string = root) =>

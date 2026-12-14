@@ -108,3 +108,26 @@ test("tidy removes merged worktrees and branches, protects live work, and always
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("tidy defaults to origin/test when no base is given", () => {
+  const root = mkdtempSync(join(tmpdir(), "rill-tidy-default-"));
+  try {
+    initRepo(root);
+    commit(root, { "README.md": "# t\n" }, "init");
+    execFileSync("git", ["worktree", "add", "-b", "feature/default", join(root, "wt")], {
+      cwd: root,
+    });
+    commit(join(root, "wt"), { "a.md": "a\n" }, "work");
+    at(root, "merge", "-q", "--no-ff", "-m", "merge default", "feature/default");
+    at(root, "update-ref", "refs/remotes/origin/test", "HEAD");
+
+    const result = run(["--root", root], root);
+    expect(result.status).toBe(0);
+    expect(result.stdout).not.toContain("not merged into --root");
+    expect(
+      execFileSync("git", ["worktree", "list", "--porcelain"], { cwd: root, encoding: "utf8" }),
+    ).not.toContain(join(root, "wt"));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
