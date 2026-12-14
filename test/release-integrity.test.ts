@@ -30,5 +30,5 @@ test("the coordinated candidate preserves the historical archives", async () => 
 });
 
 test("the ledger records stable releases only", () => {
-  expect(() => checksums(`${digest}  rill-standard-0.1.0-dev.101.tgz`)).toThrow("Invalid");
+  expect(() => checksums(`${digest}  rill-standard-0.0.1-dev.101.tgz`)).toThrow("Invalid");
 });

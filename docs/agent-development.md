@@ -23,7 +23,7 @@ carried out. Operation steps live in
 The private root has no release version. Bun discovers `packages/*`
 and `apps/*`.
 GitVersion.yml sets the shared target. The plugin, compiler, Standard,
-host manifest and Bun lockfile carry the same `0.1.0-dev.0` source marker.
+host manifest and Bun lockfile carry the same `0.0.1-dev.1` source marker.
 The README badge shows this marker. Build versions appear in CI and provenance.
 
 `@rill/standard` exports `createStandard`, `ToolchainSchema`, `mandatoryTools` and
@@ -194,13 +194,13 @@ by hand, not in `just check`.
 ## Releasing
 
 `main` is the trunk. `test` is the final external review gate. Run `just version`
-in a full clone. PRs simulate the integrated `test` tree. The calculation ignores
-tags from the retired versioning scheme: a tag seeds it only when its tree
-carries `GitVersion.yml`. GitVersion counts commits
-on the current target, starting at `0.1.0-dev.N`. An optional Owner baseline
-`v0.1.0-dev.100` seeds the counter. After a stable tag the patch target
-advances once. Use `+semver: minor` or `+semver: major` after a baseline tag
-or an explicit Owner tag to change the target.
+in a full clone. PRs simulate the integrated `test` tree. The calculation starts
+at `0.0.1-dev.1`: `GitVersion.yml` ignores commits and tags from before the
+restart, so no earlier version seeds it. GitVersion counts commits on the
+current target from there. An optional Owner baseline `v0.0.1-dev.100` seeds
+the counter. After a stable tag the patch target advances once. Use
+`+semver: minor` or `+semver: major` after a baseline tag or an explicit Owner
+tag to change the target.
 
 `just version-check` proves the calculation on a disposable copy without
 touching project tags.

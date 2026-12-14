@@ -106,7 +106,7 @@ behavior.
   versions.
 - GitVersion 6 calculates one SemVer for the plugin, compiler and Standard.
   `main` is the trunk. `test` is the final external review gate before `main`.
-  Development builds use `0.1.0-dev.N` until the target advances. Only an
+  Development builds use `0.0.1-dev.N` until the target advances. Only an
   Owner-pushed `vX.Y.Z` tag on `main` can produce a stable build.
   Source manifests share a placeholder. Inject the computed version only
   in the staged build and verify the host and lockfile mirrors. `just
