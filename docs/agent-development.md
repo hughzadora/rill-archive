@@ -79,16 +79,18 @@ no escalating every small issue upward.
 When migrating or replacing a subsystem:
 
 1. Establish the fallback tag on the old state, for example
-   `fallback/<area>-<date>`, so recovery is always possible.
-2. Design from the approved target architecture and current acceptance. The
-   original code is reference only; it constrains outcomes, not structure.
-3. Fully rewrite per the new plan. Compatibility layers, wrappers, aliases,
-   deprecated APIs, and transitional shims do not survive; if temporary
-   retention is unavoidable, the owning issue records the requirement and its
-   removal condition.
-4. Clean up: remove superseded code, checks, and documentation in the same
-   delivery, migrate every caller, and prove the new design with tests for its
-   own contracts.
+   `fallback/<area>-<date>`, so recovery is always possible. The tag is the
+   recovery path, not a copy kept in the tree.
+2. Clear the old implementation, its tests, configuration, and documentation in
+   one delivery. Read old code from the tag when it is needed as reference.
+3. Fully rewrite per the approved target architecture and current acceptance. The
+   original code constrains outcomes, not structure. Compatibility layers,
+   wrappers, aliases, deprecated APIs, and transitional shims do not survive; if
+   temporary retention is unavoidable, the owning issue records the requirement
+   and its removal condition.
+4. Remove every remaining reference: old paths, symbols, flags, and documents
+   are deleted in the same delivery, every caller is migrated, and the new
+   design is proven by tests for its own contracts.
 
 ## Evals
 
