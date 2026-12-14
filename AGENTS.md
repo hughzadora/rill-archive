@@ -85,8 +85,9 @@ requests.
 
 Treat the existing repository as evidence about behavior, threats, and
 constraints, not as the template or ceiling for the target architecture. A
-migration is rebuild-level: establish a fallback tag on the old state, fully
-rewrite per the new plan, then clean up. No compatibility layers, wrappers,
+migration is rebuild-level: establish a fallback tag on the old state, clear the
+old implementation, fully rewrite per the new plan, then remove every remaining
+reference. No compatibility layers, wrappers,
 aliases, deprecated APIs, or transitional implementations survive unless the
 owning issue records an explicit requirement and a removal condition. Green
 tests against old behavior are evidence, not a mandate to preserve accidental
