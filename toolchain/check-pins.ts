@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { ToolchainSchema } from "@rill/standard";
 import { readProject } from "../src/manifest";
-import { qualityPins } from "../src/layout";
+import { bunVersion, qualityPins } from "../src/layout";
 import versions from "./versions.json";
 
 const project = readProject(process.cwd());
@@ -22,7 +22,7 @@ function requireChecksum(tool: string, checksum: unknown) {
 
 // The Bun runtime version has one source: .bun-version. The type package and
 // the packageManager pin must name it rather than drift on their own.
-const bun = readFileSync(".bun-version", "utf8").trim();
+const bun = readFileSync(bunVersion, "utf8").trim();
 for (const [name, version] of packages) {
   requireExact(name, version);
   if (name === "bun-types" && version !== bun) {

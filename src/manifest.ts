@@ -5,7 +5,7 @@ import { manifests } from "./layout";
 
 export function readProject(root: string) {
   const read = (file: string) => JSON.parse(readFileSync(resolve(root, file), "utf8"));
-  const manifest = read("package.json");
+  const manifest = read(manifests.project);
   const standard = createStandard(manifest);
   const { appCode, features } = standard.APP_SCHEMA;
   if (manifest.name !== appCode) throw new Error("Root name must match appCode");

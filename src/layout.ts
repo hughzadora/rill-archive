@@ -12,7 +12,7 @@ const app = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as {
 const appCode = app.appMeta?.appCode;
 if (!appCode) throw new Error("The app manifest must declare an app code");
 
-export { appCode };
+export { appCode, root };
 
 export const workspaces = {
   compiler: "packages/rill-compiler",
@@ -30,6 +30,11 @@ export const manifests = {
   compiler: `${workspaces.compiler}/package.json`,
   standard: `${workspaces.standard}/package.json`,
   api: `${workspaces.api}/package.json`,
+  project: "package.json",
 } as const;
 
+export const lockfile = "bun.lock";
+export const bunVersion = ".bun-version";
+export const releaseLedger = "release/SHA256SUMS";
+export const projectInput = "rill-compiler.json";
 export const qualityPins = `${workspaces.compiler}/quality/versions.json`;
