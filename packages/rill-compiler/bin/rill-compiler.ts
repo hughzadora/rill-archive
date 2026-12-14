@@ -14,7 +14,9 @@
  * Exit codes: 0 ok, 1 diagnostics, 2 usage error. Diagnostics are structured
  * lines: code<TAB>path<TAB>message.
  */
-import { resolve } from "node:path";
+import { realpathSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { README } from "../src/paths";
 import {
   check,
   compile,
@@ -88,7 +90,7 @@ function runCommand(
   }
   printDiagnostics((result.diagnostics ?? []).filter(({ severity }) => severity === "warning"));
   return command === "build"
-    ? reportBuild(result.outputs, input, options)
+    ? reportBuild(result.outputs, input, options, config)
     : reportCheck(result.outputs);
 }
 
@@ -96,7 +98,31 @@ function reportBuild(
   outputs: Parameters<typeof writeOutputs>[0],
   input: Parameters<typeof writeOutputs>[1],
   options: Parameters<typeof writeOutputs>[2],
+  config: string,
 ): number {
+  try {
+    if (realpathSync(config) === join(realpathSync(options.repoRoot), README)) {
+      printDiagnostics([
+        {
+          code: "output-unsafe",
+          severity: "error",
+          path: README,
+          message: "the generated README cannot overwrite its input configuration",
+        },
+      ]);
+      return 1;
+    }
+  } catch (error) {
+    printDiagnostics([
+      {
+        code: "input-unreadable",
+        severity: "error",
+        path: config,
+        message: (error as Error).message,
+      },
+    ]);
+    return 1;
+  }
   const diagnostics = writeOutputs(outputs, input, options);
   if (diagnostics.length > 0) {
     printDiagnostics(diagnostics);

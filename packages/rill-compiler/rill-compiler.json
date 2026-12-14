@@ -1,62 +1,14 @@
 {
-  "schema_version": 2,
-  "identity": {
-    "name": "rill-compiler",
-    "tagline": "Generate and check a canonical README from validated project data.",
-    "description": "The compiler reads a schema-v2 configuration and consumer-owned manifests. It builds a root README offline with Bun.",
-    "repository": "hughzadora/rill",
-    "badges": [
-      {
-        "kind": "version",
-        "label": "version"
-      },
-      {
-        "kind": "license"
-      },
-      {
-        "kind": "workflow",
-        "workflow": "release.yml"
-      },
-      {
-        "kind": "release"
-      },
-      {
-        "kind": "platform",
-        "platforms": ["claude-code", "omp", "codex-catalog"]
-      },
-      {
-        "kind": "os",
-        "os": ["macos", "linux", "windows"]
-      }
-    ]
-  },
-  "commands": {
-    "install": ["bun add -d ./rill-compiler-<version>.tgz"],
-    "check": ["rill-compiler check --config rill-compiler.json"],
-    "test": ["bun test"],
-    "build": ["rill-compiler build --config rill-compiler.json"]
-  },
-  "sections": {
-    "features": "Validates schema-v2 project facts and renders a deterministic README with a fixed eight-heading structure and canonical badge order.",
-    "getting-started": "Install a pinned tarball from the project's GitHub Releases page; assets are named rill-compiler-<version>.tgz with a SHA256SUMS manifest. Releases are the only distribution channel; the package is not published to npm.",
-    "usage": "Create `rill-compiler.json` using the [input schema](src/schema/input.schema.json). Run the build after editing the input and use check in CI to detect drift.",
-    "development": "Run the compiler test suite with `bun test`.",
-    "project-structure": "`src/` validates project data and renders the README. `bin/` contains the CLIs and `fixtures/` contains example inputs.",
-    "contributing": "Report compiler defects and propose changes through the Rill GitHub repository.",
+  "schema_version": 3,
+  "source": "readme.source.md",
+  "repository": "hughzadora/rill",
+  "version_source": "package.json",
+  "badges": {
+    "version": true,
+    "release": true,
     "license": {
       "spdx": "MIT",
-      "path": "../../LICENSE"
+      "path": "LICENSE"
     }
-  },
-  "references": {
-    "repo-metadata": "../../.github/repo-metadata.json",
-    "package-manifest": "package.json",
-    "version-source": "package.json",
-    "outputs": [
-      {
-        "path": "README.md",
-        "template": "readme"
-      }
-    ]
   }
 }

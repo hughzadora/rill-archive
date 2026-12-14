@@ -6,8 +6,9 @@
  */
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import Ajv2020 from "ajv/dist/2020";
+import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
 import type { Diagnostic, ProjectInput } from "./types";
+import schema from "./schema/input.schema.json";
 
 const SCHEMA_PATH = "src/schema/input.schema.json";
 
@@ -21,7 +22,15 @@ export function loadSchema(packageRoot: string): object {
 
 export function validateInput(schema: object, data: unknown): ValidationResult {
   const ajv = new Ajv2020({ allErrors: true, strict: false });
-  const validate = ajv.compile(schema);
+  return validateWith(ajv.compile(schema), data);
+}
+
+const validateProject = new Ajv2020({ allErrors: true, strict: false }).compile<unknown>(schema);
+export function validateProjectInput(data: unknown): ValidationResult {
+  return validateWith(validateProject, data);
+}
+
+function validateWith(validate: ValidateFunction<unknown>, data: unknown): ValidationResult {
   if (validate(data)) {
     return { valid: true, input: data as ProjectInput };
   }

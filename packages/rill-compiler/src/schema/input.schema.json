@@ -1,164 +1,43 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/hughzadora/rill-framework/releases/rill-compiler/input.schema.json",
-  "title": "Rill compiler project input",
+  "$id": "https://github.com/hughzadora/rill/releases/rill-compiler/input.schema.json",
+  "title": "Rill Markdown README input",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "identity", "commands", "sections", "references"],
+  "required": ["schema_version", "source", "repository", "version_source"],
   "properties": {
-    "schema_version": { "const": 2 },
-    "identity": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["name", "tagline", "description", "repository"],
-      "properties": {
-        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "tagline": { "type": "string", "minLength": 1, "maxLength": 140 },
-        "description": { "type": "string", "minLength": 1 },
-        "repository": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
-        "homepage": { "type": "string", "pattern": "^https://" },
-        "badges": {
-          "type": "array",
-          "maxItems": 6,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["kind"],
-            "properties": {
-              "kind": { "enum": ["version", "license", "workflow", "release", "platform", "os"] },
-              "label": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 40,
-                "pattern": "^[A-Za-z0-9 ._/+-]+$"
-              },
-              "alt": { "type": "string", "minLength": 1, "maxLength": 160 },
-              "workflow": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*\\.ya?ml$" },
-              "platforms": {
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 4,
-                "uniqueItems": true,
-                "items": { "enum": ["claude-code", "omp", "codex-catalog"] }
-              },
-              "os": {
-                "type": "array",
-                "minItems": 1,
-                "maxItems": 3,
-                "uniqueItems": true,
-                "items": { "enum": ["macos", "linux", "windows"] }
-              }
-            },
-            "allOf": [
-              {
-                "if": { "properties": { "kind": { "const": "workflow" } } },
-                "then": {
-                  "required": ["workflow"],
-                  "properties": {
-                    "alt": {
-                      "pattern": "^(?:Release workflow \\(manual dispatch available\\) status(?: for [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?|Release workflow status for [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$"
-                    }
-                  }
-                }
-              },
-              {
-                "if": { "properties": { "kind": { "const": "platform" } } },
-                "then": {
-                  "required": ["platforms"],
-                  "properties": { "alt": { "pattern": "^Declared platforms:" } }
-                }
-              },
-              {
-                "if": { "properties": { "kind": { "const": "os" } } },
-                "then": {
-                  "required": ["os"],
-                  "properties": { "alt": { "pattern": "^Operating systems:" } }
-                }
-              },
-              {
-                "if": { "required": ["workflow"] },
-                "then": { "properties": { "kind": { "const": "workflow" } } }
-              },
-              {
-                "if": { "required": ["platforms"] },
-                "then": { "properties": { "kind": { "const": "platform" } } }
-              },
-              {
-                "if": { "required": ["os"] },
-                "then": { "properties": { "kind": { "const": "os" } } }
-              },
-              {
-                "if": { "properties": { "kind": { "const": "release" } } },
-                "then": { "properties": { "alt": false } }
-              }
-            ]
-          }
-        }
-      }
+    "schema_version": { "const": 3 },
+    "source": { "$ref": "#/$defs/path", "pattern": "\\.md$" },
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]*[A-Za-z0-9_-][A-Za-z0-9_.-]*$(?![\\s\\S])"
     },
-    "commands": {
+    "version_source": { "$ref": "#/$defs/path", "pattern": "\\.json$" },
+    "badges": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["install"],
+      "minProperties": 1,
       "properties": {
-        "install": { "$ref": "#/$defs/commandList", "minItems": 1 },
-        "check": { "$ref": "#/$defs/commandList" },
-        "test": { "$ref": "#/$defs/commandList" },
-        "run": { "$ref": "#/$defs/commandList" },
-        "build": { "$ref": "#/$defs/commandList" }
-      }
-    },
-    "sections": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "features",
-        "getting-started",
-        "usage",
-        "development",
-        "project-structure",
-        "contributing",
-        "license"
-      ],
-      "properties": {
-        "features": { "type": "string" },
-        "getting-started": { "type": "string" },
-        "usage": { "type": "string" },
-        "development": { "type": "string" },
-        "project-structure": { "type": "string" },
-        "contributing": { "type": "string" },
+        "version": { "const": true },
+        "release": { "const": true },
         "license": {
           "type": "object",
           "additionalProperties": false,
           "required": ["spdx", "path"],
           "properties": {
-            "spdx": { "type": "string", "minLength": 1 },
-            "path": { "type": "string", "minLength": 1 }
+            "spdx": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$" },
+            "path": { "$ref": "#/$defs/path" }
           }
-        }
-      }
-    },
-    "references": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["repo-metadata", "package-manifest", "outputs"],
-      "properties": {
-        "repo-metadata": { "type": "string", "minLength": 1 },
-        "package-manifest": { "type": "string", "minLength": 1 },
-        "version-source": { "type": "string", "minLength": 1 },
-        "outputs": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 1,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["path", "template"],
-            "properties": { "path": { "const": "README.md" }, "template": { "const": "readme" } }
-          }
-        }
+        },
+        "workflow": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*\\.ya?ml$" }
       }
     }
   },
-  "$defs": { "commandList": { "type": "array", "items": { "type": "string", "minLength": 1 } } }
+  "$defs": {
+    "path": {
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+$(?![\\s\\S])",
+      "not": { "pattern": "(^|/)\\.{1,2}(/|$)" }
+    }
+  }
 }

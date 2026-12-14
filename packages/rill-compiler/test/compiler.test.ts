@@ -1,383 +1,233 @@
 import { afterEach, expect, test } from "bun:test";
-import { readInput } from "../src/validate";
 import {
   chmodSync,
   existsSync,
-  mkdtempSync,
+  lstatSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   rmSync,
-  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import {
-  check,
-  compile,
-  loadSchema,
-  validateInput,
-  verifyRepositoryMatch,
-  writeOutputs,
-} from "../src/index";
+import { join, resolve } from "node:path";
+import { check, compile, loadSchema, readInput, validateInput, writeOutputs } from "../src/index";
 import type { OutputFile, ProjectInput } from "../src/types";
 
-const PACKAGE_ROOT = resolve(import.meta.dir, "..");
-const TITLES = [
-  "Overview",
-  "Features",
-  "Getting Started",
-  "Usage",
-  "Development",
-  "Project Structure",
-  "Contributing",
-  "License",
-];
+const packageRoot = resolve(import.meta.dir, "..");
+const input: ProjectInput = {
+  schema_version: 3,
+  source: "docs/project.md",
+  repository: "acme/widgets",
+  version_source: "package.json",
+};
 
 const roots: string[] = [];
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-function repo(): string {
-  const root = mkdtempSync(join(tmpdir(), "rill-compiler-"));
-  roots.push(root);
-  mkdirSync(join(root, ".git"));
-  writeFileSync(
-    join(root, ".git/config"),
-    '[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n',
-  );
-  writeFileSync(join(root, "package.json"), JSON.stringify({ name: "widgets", version: "1.4.2" }));
-  writeFileSync(join(root, "LICENSE"), "MIT");
-  mkdirSync(join(root, ".github/workflows"), { recursive: true });
-  writeFileSync(join(root, ".github/workflows/release.yml"), "name: release\n");
-  const metadata = { identity: { name: "Widgets", maturity: "experimental" }, readme_markers: [] };
-  writeFileSync(join(root, ".github/repo-metadata.json"), JSON.stringify(metadata));
-  return root;
+function project() {
+  const repoRoot = mkdtempSync(join(tmpdir(), "rill-compiler-"));
+  roots.push(repoRoot);
+  mkdirSync(join(repoRoot, "docs"));
+  writeFileSync(join(repoRoot, input.source), "# Widgets\n\nVersion {{rill:version}}.\n");
+  writeFileSync(join(repoRoot, input.version_source), '{"version":"1.4.2"}');
+  return { repoRoot };
 }
 
-function input(): ProjectInput {
-  return {
-    schema_version: 2,
-    identity: {
-      name: "Widgets",
-      tagline: "Useful widgets",
-      description: "A widget library.",
-      repository: "acme/widgets",
-      badges: [
-        { kind: "os", os: ["linux"] },
-        { kind: "release" },
-        { kind: "platform", platforms: ["claude-code"] },
-        { kind: "workflow", workflow: "release.yml" },
-        { kind: "license" },
-        { kind: "version" },
-      ],
-    },
-    commands: {
-      install: ["bun install"],
-      run: ["bun run start"],
-      check: ["bun run check"],
-      test: ["bun test"],
-      build: ["bun run build"],
-    },
-    sections: {
-      features: "Composable widgets.",
-      "getting-started": "Install dependencies.",
-      usage: "Import a widget.",
-      development: "Run development commands.",
-      "project-structure": "Source is in src/.",
-      contributing: "Open a pull request.",
-      license: { spdx: "MIT", path: "LICENSE" },
-    },
-    references: {
-      "repo-metadata": ".github/repo-metadata.json",
-      "package-manifest": "package.json",
-      outputs: [{ path: "README.md", template: "readme" }],
-    },
-  };
-}
-
-function render(project: ProjectInput, root: string): string {
-  const result = compile(project, { repoRoot: root });
-  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
-  return result.outputs[0].content;
-}
-
-test("schema v2 renders exactly the fixed eight headings in order", () => {
-  const readme = render(input(), repo());
-  expect([...readme.matchAll(/^## (.+)$/gm)].map((match) => match[1])).toEqual(TITLES);
-});
-
-test("all six badges render in canonical order regardless of declaration order", () => {
-  const readme = render(input(), repo());
-  const kinds = [
-    ...readme.matchAll(/<img src="https:\/\/img.shields.io\/([^"?]+)(?:\?[^"]*)?"/g),
-  ].map((match) => match[1]);
-  expect(kinds).toEqual([
-    "badge/version-1.4.2-blue",
-    "badge/license-MIT-blue",
-    "github/actions/workflow/status/acme/widgets/release.yml",
-    "github/v/release/acme/widgets",
-    "badge/platform-Claude_Code-blue",
-    "badge/OS-Linux-blue",
-  ]);
-});
-
-test("install, run, check, test, and build commands all render", () => {
-  const project = input();
-  const readme = render(project, repo());
-  for (const command of Object.values(project.commands).flat()) {
-    expect(readme).toContain(`\n${command}\n`);
+test("the exported schema accepts v3 and rejects legacy fields and unsafe metadata", () => {
+  const schema = loadSchema(packageRoot);
+  expect(validateInput(schema, input)).toEqual({ valid: true, input });
+  for (const invalid of [
+    { schema_version: 2, identity: {} },
+    { ...input, sections: {} },
+    { ...input, repository: "https://github.com/acme/widgets" },
+    { ...input, repository: "acme/widgets\n" },
+    { ...input, repository: "acme/.." },
+    { ...input, badges: { workflow: "nested/build.yml" } },
+    { ...input, badges: { license: { spdx: "<MIT>", path: "LICENSE" } } },
+  ]) {
+    expect(validateInput(schema, invalid)).toMatchObject({
+      valid: false,
+      diagnostics: expect.arrayContaining([expect.objectContaining({ code: "input-invalid" })]),
+    });
   }
-});
-
-test("does not duplicate install commands already grouped in Getting Started", () => {
-  const project = input();
-  project.commands.install = ["bun install", "bunx setup-hooks"];
-  project.sections["getting-started"] =
-    `### Install\n\n\`\`\`sh\nbun install\nbunx setup-hooks\n\`\`\``;
-  const readme = render(project, repo());
-  expect(readme.match(/bun install/g)).toHaveLength(1);
-  expect(readme.match(/bunx setup-hooks/g)).toHaveLength(1);
-});
-
-test("does not suppress install commands mentioned only in comments or non-shell blocks", () => {
-  const project = input();
-  project.commands.install = ["bun install"];
-  project.sections["getting-started"] = `<!-- bun install -->\n\n\`\`\`text\nbun install\n\`\`\``;
-  const readme = render(project, repo());
-  expect(readme.match(/bun install/g)).toHaveLength(3);
-  expect(readme).toContain(`\`\`\`sh\nbun install\n\`\`\``);
 });
 
 test.each([
-  "<!-- ```sh\nbun install\n``` -->",
-  "<!--\n```sh\nbun install\n```\n-->",
-  "````text\n```sh\nbun install\n```\n````",
-])("does not suppress install commands in comments or nested fences: %s", (prose) => {
-  const project = input();
-  project.commands.install = ["bun install"];
-  project.sections["getting-started"] = prose;
-  const readme = render(project, repo());
-  expect(readme.match(/bun install/g)).toHaveLength(2);
-  expect(readme).toContain(`\n\`\`\`sh\nbun install\n\`\`\``);
+  "",
+  "../outside.md",
+  "/absolute.md",
+  "docs/../safe.md",
+  "docs//file.md",
+  "C:\\file.md",
+  "C:/file.md",
+  "docs/report.md\n",
+])("direct compilation rejects invalid source path %j", (source) => {
+  expect(compile({ ...input, source }, project())).toMatchObject({
+    ok: false,
+    diagnostics: expect.arrayContaining([
+      { code: "input-invalid", path: "/source", severity: "error", message: expect.any(String) },
+    ]),
+  });
 });
 
-test("schema v2 rejects v1, configurable headings and non-root or duplicate outputs", () => {
-  const project = input();
-  const schema = loadSchema(PACKAGE_ROOT);
-  for (const invalid of [
-    { ...project, commands: undefined },
-    { ...project, commands: { ...project.commands, install: [] } },
-    {
-      ...project,
-      identity: { ...project.identity, repository: "https://github.com/acme/widgets" },
-    },
-    { ...project, schema_version: 1 },
-    { ...project, sections: { ...project.sections, order: TITLES } },
-    { ...project, sections: { ...project.sections, extra: [] } },
-    { ...project, references: { ...project.references, outputs: [] } },
-    {
-      ...project,
-      references: {
-        ...project.references,
-        outputs: [{ path: "docs/README.md", template: "readme" }],
-      },
-    },
-    {
-      ...project,
-      references: {
-        ...project.references,
-        outputs: [...project.references.outputs, ...project.references.outputs],
-      },
-    },
-  ]) {
-    expect(validateInput(schema, invalid).valid).toBe(false);
-  }
-});
-
-test("readInput fails closed when the config file is missing", () => {
-  expect(readInput(join(repo(), "missing.json"), PACKAGE_ROOT)).toMatchObject({
+test("readInput diagnoses missing or invalid JSON before compilation", () => {
+  const path = join(project().repoRoot, "input.json");
+  expect(readInput(path, packageRoot)).toMatchObject({
+    valid: false,
+    diagnostics: [{ code: "input-unreadable" }],
+  });
+  writeFileSync(path, "{");
+  expect(readInput(path, packageRoot)).toMatchObject({
     valid: false,
     diagnostics: [{ code: "input-unreadable" }],
   });
 });
 
-test("direct compilation rejects unsafe identity and output declarations", () => {
-  const root = repo();
-  const invalidIdentity = input();
-  invalidIdentity.identity.repository = "https://example.com/acme/widgets";
-  expect(compile(invalidIdentity, { repoRoot: root })).toMatchObject({
-    ok: false,
-    diagnostics: [{ code: "identity-repository-shape" }],
-  });
-  const invalidOutputs = input();
-  invalidOutputs.references.outputs = [] as unknown as ProjectInput["references"]["outputs"];
-  expect(compile(invalidOutputs, { repoRoot: root })).toMatchObject({
-    ok: false,
-    diagnostics: [{ code: "output-declaration-invalid" }],
-  });
-});
-
 test.each([
-  "## Extra",
-  "   ## Extra",
-  "Extra\n-----",
-  "<h2>Extra</h2>",
-  "<H2>Extra</H2>",
-  "<h2>Unclosed",
-  "```text\nUnclosed",
-])("rejects prose that changes the rendered heading structure: %s", (features) => {
-  const project = input();
-  project.sections.features = features;
-  expect(compile(project, { repoRoot: repo() })).toMatchObject({
+  "{}",
+  "{",
+  '{"version":"1.0.0-01"}',
+  '{"version":"01.0.0"}',
+  '{"version":"1.0.0\\n"}',
+  JSON.stringify({ version: '1.0.0"><img>' }),
+])("compilation rejects invalid version metadata %s", (manifest) => {
+  const options = project();
+  writeFileSync(join(options.repoRoot, input.version_source), manifest);
+  expect(compile(input, options)).toMatchObject({
     ok: false,
-    diagnostics: [{ code: "readme-heading-structure" }],
+    diagnostics: [{ code: "version-source-invalid" }],
   });
 });
 
-test("ignores literal headings in comments, attributes, and code without changing the Markdown", () => {
-  const project = input();
-  const features =
-    '<!-- <h2>Comment</h2> -->\n\n<div title="<h2>Attribute</h2>">Text</div>\n\n`<h2>Code</h2>`';
-  project.sections.features = features;
-  const result = compile(project, { repoRoot: repo() });
-  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
-  expect(result.outputs[0].content).toContain(features);
-});
+test.each(["{{rill:unknown}}", "{{rill:version", "{{rill:\nversion}}"])(
+  "compilation rejects an unknown or incomplete substitution %j",
+  (source) => {
+    const options = project();
+    writeFileSync(join(options.repoRoot, input.source), source);
+    expect(compile(input, options)).toMatchObject({
+      ok: false,
+      diagnostics: [
+        {
+          code: "readme-input-invalid",
+          message: expect.stringContaining("unknown README substitution"),
+        },
+      ],
+    });
+  },
+);
 
-test("renders Markdown punctuation in the project name without adding a section", () => {
-  const project = input();
-  project.identity.name = "## Widgets";
-  project.identity.tagline = "Description\n\n## Still text";
-  const result = compile(project, { repoRoot: repo() });
-  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
-  expect(result.outputs[0].content).toContain("<h1>## Widgets</h1>");
-  expect(result.outputs[0].content).toContain("<strong>Description ## Still text</strong>");
-  expect(result.outputs[0].content.match(/^## /gm)).toHaveLength(8);
-});
-
-test("rejects a non-relative license target even when there is no license badge", () => {
-  const project = input();
-  delete project.identity.badges;
-  project.sections.license.path = "https://example.com/LICENSE";
-  expect(compile(project, { repoRoot: repo() })).toMatchObject({
+test("compilation rejects invalid UTF-8 and a directory in place of the Markdown source", () => {
+  const options = project();
+  const path = join(options.repoRoot, input.source);
+  writeFileSync(path, Uint8Array.of(0xff));
+  expect(compile(input, options)).toMatchObject({
     ok: false,
-    diagnostics: [{ code: "license-target-unsafe" }],
+    diagnostics: [{ code: "readme-input-invalid" }],
+  });
+  rmSync(path);
+  mkdirSync(path);
+  expect(compile(input, options)).toMatchObject({
+    ok: false,
+    diagnostics: [{ message: "must be a regular file" }],
   });
 });
 
-test("allows subsections and keeps commands with backticks fenced", () => {
-  const project = input();
-  project.sections.features = "### Details";
-  project.commands.build = ["printf '%s\\n' '```'", "## shell comment"];
-  const result = compile(project, { repoRoot: repo() });
-  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
-  expect(result.outputs[0].content).toContain("### Details");
-  expect(result.outputs[0].content).toContain("````sh\n");
+test("all configured file references reject symlinks outside the project", () => {
+  const options = project();
+  const outside = join(project().repoRoot, input.source);
+  const badges = { license: { spdx: "MIT", path: "LICENSE" }, workflow: "build.yml" };
+  mkdirSync(join(options.repoRoot, ".github/workflows"), { recursive: true });
+  writeFileSync(join(options.repoRoot, input.source), "# Widgets\n\n{{rill:badges}}\n");
+  writeFileSync(join(options.repoRoot, badges.license.path), "MIT\n");
+  writeFileSync(join(options.repoRoot, ".github/workflows/build.yml"), "name: Build\n");
+  for (const reference of [
+    input.source,
+    input.version_source,
+    badges.license.path,
+    ".github/workflows/build.yml",
+  ]) {
+    const path = join(options.repoRoot, reference);
+    const data = readFileSync(path);
+    rmSync(path);
+    symlinkSync(outside, path);
+    expect(compile({ ...input, badges }, options)).toMatchObject({
+      ok: false,
+      diagnostics: [{ message: "must resolve to a file inside the project root" }],
+    });
+    rmSync(path);
+    writeFileSync(path, data);
+  }
 });
 
-test("root README is required and stale output is detected", () => {
-  const root = repo();
-  const project = input();
-  expect(check(project, { repoRoot: root })).toMatchObject({
+test("the Markdown source cannot resolve to the generated output", () => {
+  const options = project();
+  const output = join(options.repoRoot, "README.md");
+  writeFileSync(output, "previous README");
+  const alias = join(options.repoRoot, input.source);
+  rmSync(alias);
+  symlinkSync(output, alias);
+  expect(compile(input, options)).toMatchObject({
+    ok: false,
+    diagnostics: [{ message: "must not reference the generated README.md" }],
+  });
+  expect(readFileSync(output, "utf8")).toBe("previous README");
+});
+
+test("check reports missing and stale output without writing, and build preserves permissions", () => {
+  const options = project();
+  const path = join(options.repoRoot, "README.md");
+  expect(check(input, options)).toMatchObject({
     ok: false,
     diagnostics: [{ code: "output-missing" }],
   });
-  const result = compile(project, { repoRoot: root });
+  expect(existsSync(path)).toBe(false);
+  const result = compile(input, options);
   if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
-  expect(writeOutputs(result.outputs, project, { repoRoot: root })).toEqual([]);
-  expect(check(project, { repoRoot: root }).ok).toBe(true);
-  writeFileSync(join(root, "README.md"), "stale");
-  const stale = check(project, { repoRoot: root });
-  expect(stale).toMatchObject({ ok: false, diagnostics: [{ code: "output-stale" }] });
-  if (!stale.ok) expect(stale.diagnostics[0].message).toContain("line 1");
-});
-
-test("writes refuse paths other than root README", () => {
-  const root = repo();
-  const output = { path: "../escape.md", template: "readme", content: "bad" } as OutputFile;
-  expect(writeOutputs([output], input(), { repoRoot: root })[0].code).toBe("write-undeclared");
-  expect(existsSync(join(root, "README.md"))).toBe(false);
-});
-
-test("refuses the whole write when any output fails the guard", () => {
-  const root = repo();
-  const project = input();
-  const readme = join(root, "README.md");
-  writeFileSync(readme, "previous README");
-  const valid = { path: "README.md", template: "readme", content: "replacement" } as OutputFile;
-  const invalid = { path: "../escape.md", template: "readme", content: "outside" } as OutputFile;
-  expect(writeOutputs([valid, invalid], project, { repoRoot: root })).toMatchObject([
-    { code: "write-undeclared" },
-  ]);
-  expect(readFileSync(readme, "utf8")).toBe("previous README");
-  expect(existsSync(join(root, "..", "escape.md"))).toBe(false);
-});
-
-test("direct writes reject extra output declarations without changing the README", () => {
-  const root = repo();
-  const project = input();
-  const result = compile(project, { repoRoot: root });
-  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
-  const readme = join(root, "README.md");
-  writeFileSync(readme, "previous README");
-  project.references.outputs.push(project.references.outputs[0]);
-  expect(writeOutputs(result.outputs, project, { repoRoot: root })).toMatchObject([
-    { code: "write-undeclared" },
-  ]);
-  expect(readFileSync(readme, "utf8")).toBe("previous README");
-});
-
-test("rebuilding preserves README permissions", () => {
-  const root = repo();
-  const project = input();
-  const path = join(root, "README.md");
-  writeFileSync(path, "old");
+  const stale = result.outputs[0].content.replace("1.4.2", "1.4.1");
+  writeFileSync(path, stale);
   chmodSync(path, 0o664);
-  const originalMode = statSync(path).mode & 0o777;
-  const result = compile(project, { repoRoot: root });
-  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
-  expect(writeOutputs(result.outputs, project, { repoRoot: root })).toEqual([]);
-  expect(statSync(path).mode & 0o777).toBe(originalMode);
+  expect(check(input, options)).toMatchObject({
+    ok: false,
+    diagnostics: [{ code: "output-stale", message: expect.stringContaining("line 5") }],
+  });
+  expect(readFileSync(path, "utf8")).toBe(stale);
+  expect(writeOutputs(result.outputs, input, options)).toEqual([]);
+  expect(lstatSync(path).mode & 0o777).toBe(0o664);
+  expect(check(input, options).ok).toBe(true);
 });
 
-test("build and check refuse a symlink in place of the root README", () => {
-  const root = repo();
-  const project = input();
-  const target = join(root, "untouched.md");
+test("write refuses undeclared or multiple outputs without touching the destination", () => {
+  const options = project();
+  const path = join(options.repoRoot, "README.md");
+  writeFileSync(path, "previous README");
+  const valid: OutputFile = { path: "README.md", template: "readme", content: "replacement" };
+  const invalid = { ...valid, path: "docs/escape.md" } as OutputFile;
+  for (const outputs of [[invalid], [valid, invalid]]) {
+    expect(writeOutputs(outputs, input, options)).toMatchObject([{ code: "write-undeclared" }]);
+  }
+  expect(readFileSync(path, "utf8")).toBe("previous README");
+  expect(existsSync(join(options.repoRoot, "docs/escape.md"))).toBe(false);
+});
+
+test("build and check refuse a symlink or directory in place of the output", () => {
+  const options = project();
+  const result = compile(input, options);
+  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+  const target = join(project().repoRoot, "untouched.md");
   writeFileSync(target, "unchanged");
-  symlinkSync(target, join(root, "README.md"));
-  const result = compile(project, { repoRoot: root });
-  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
-  expect(writeOutputs(result.outputs, project, { repoRoot: root })[0].code).toBe("output-unsafe");
-  expect(check(project, { repoRoot: root })).toMatchObject({
-    ok: false,
-    diagnostics: [{ code: "output-unsafe" }],
-  });
+  const path = join(options.repoRoot, "README.md");
+  for (const create of [() => symlinkSync(target, path), () => mkdirSync(path)]) {
+    create();
+    expect(writeOutputs(result.outputs, input, options)).toMatchObject([{ code: "output-unsafe" }]);
+    expect(check(input, options)).toMatchObject({
+      ok: false,
+      diagnostics: [{ code: "output-unsafe" }],
+    });
+    rmSync(path, { recursive: true });
+  }
   expect(readFileSync(target, "utf8")).toBe("unchanged");
-});
-
-test("missing canonical version fails closed", () => {
-  const root = repo();
-  writeFileSync(join(root, "package.json"), "{}");
-  expect(compile(input(), { repoRoot: root })).toMatchObject({
-    ok: false,
-    diagnostics: [{ code: "fact-missing-version" }],
-  });
-});
-
-test("remote identity guard checks the canonical repository", () => {
-  const root = repo();
-  const project = input();
-  expect(verifyRepositoryMatch(project, { repoRoot: root })).toEqual([]);
-  project.identity.repository = "wrong/repo";
-  expect(verifyRepositoryMatch(project, { repoRoot: root })[0].code).toBe("wrong-repository");
-  rmSync(join(root, ".git/config"));
-  expect(verifyRepositoryMatch(project, { repoRoot: root })[0].code).toBe("origin-unreadable");
-});
-
-test("rendering is deterministic", () => {
-  expect(render(input(), repo())).toBe(render(input(), repo()));
 });
