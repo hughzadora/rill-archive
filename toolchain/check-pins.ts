@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { ToolchainSchema } from "@rill/standard";
 import { readProject } from "../src/manifest";
+import { qualityPins } from "../src/layout";
 import versions from "./versions.json";
 
 const project = readProject(process.cwd());
@@ -33,9 +34,7 @@ for (const [name, version] of packages) {
   console.log(`${name} ${version}`);
 }
 
-const quality = JSON.parse(
-  readFileSync("packages/rill-compiler/quality/versions.json", "utf8"),
-) as Record<string, string>;
+const quality = JSON.parse(readFileSync(qualityPins, "utf8")) as Record<string, string>;
 for (const [name, version] of Object.entries(versions)) {
   if (Object.hasOwn(quality, name)) throw new Error(`Duplicate tool pin: ${name}`);
   if (name.endsWith("-sha256")) {

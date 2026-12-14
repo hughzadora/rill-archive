@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { readProject } from "../src/manifest";
+import { manifests, pluginRoot, workspaces } from "../src/layout";
 
 const mode = process.argv[2];
 if (mode !== "check" && mode !== "sync") throw new Error("Expected check or sync");
@@ -47,13 +48,9 @@ function syncVersions() {
   // other release unit mirrors it.
   if (!features.claudePlugin) return;
   const { version } = release("plugin");
-  for (const [enabled, workspace] of [
-    [features.compiler, "packages/rill-compiler"],
-    [features.standard, "packages/standard"],
-  ] as const) {
-    if (!enabled) continue;
-    const file = `${workspace}/package.json`;
-    derive(file, (current) => ({ ...current, version }));
+  for (const unit of ["compiler", "standard"] as const) {
+    if (!features[unit]) continue;
+    derive(manifests[unit], (current) => ({ ...current, version }));
   }
 }
 
@@ -62,24 +59,24 @@ function syncPlugin() {
   const { marketplace, category } = features.claudePlugin;
   const { name, version } = release("plugin");
   const { owner } = projectIdentity();
-  derive("plugin.json", (current) => ({
+  derive(manifests.plugin, (current) => ({
     ...current,
     name,
     description,
     author: { ...objectField(current, "author"), name: owner },
   }));
-  derive("plugins/rill/.claude-plugin/plugin.json", (current) => ({
+  derive(manifests.host, (current) => ({
     ...current,
     name,
     version,
     description,
     author: { ...objectField(current, "author"), name: owner },
   }));
-  derive(".claude-plugin/marketplace.json", (current) => {
+  derive(manifests.marketplace, (current) => {
     if (
       !Array.isArray(current.plugins) ||
       current.plugins.length !== 1 ||
-      current.plugins[0].source !== "./plugins/rill"
+      current.plugins[0].source !== `./${pluginRoot}`
     )
       throw new Error("Expected the single local plugin");
     return {
@@ -97,12 +94,12 @@ function syncRepository() {
   // it from the project manifest instead of carrying their own literal.
   if (features.claudePlugin) {
     const { url } = projectIdentity();
-    for (const file of ["plugin.json", "plugins/rill/.claude-plugin/plugin.json"])
+    for (const file of [manifests.plugin, manifests.host])
       derive(file, (current) => ({ ...current, repository: url }));
   }
   if (features.compiler) {
     const { url } = projectIdentity();
-    derive("packages/rill-compiler/package.json", (current) => ({ ...current, repository: url }));
+    derive(manifests.compiler, (current) => ({ ...current, repository: url }));
   }
 }
 
@@ -111,11 +108,11 @@ function syncCli() {
   if (!features.compiler) throw new Error("Rill CLI requires Compiler");
   const binaries = features.cli.binaries.map((name) => {
     const path = `./bin/${name}.ts`;
-    if (!statSync(`packages/rill-compiler/${path}`).isFile())
+    if (!statSync(`${workspaces.compiler}/${path}`).isFile())
       throw new Error(`Missing CLI: ${name}`);
     return [name, path];
   });
-  derive("packages/rill-compiler/package.json", (current) => ({
+  derive(manifests.compiler, (current) => ({
     ...current,
     bin: Object.fromEntries(binaries),
   }));

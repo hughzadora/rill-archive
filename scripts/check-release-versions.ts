@@ -1,8 +1,9 @@
 import { JSON5 } from "bun";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { manifests, workspaces } from "../src/layout";
 
-const host = "plugins/rill/.claude-plugin/plugin.json";
+const host = manifests.host;
 
 function compareVersions(source: string, version: unknown, mirror: string, mirrored: unknown) {
   for (const [path, value] of [
@@ -21,16 +22,17 @@ function compareVersions(source: string, version: unknown, mirror: string, mirro
 function checkReleaseVersions(root: string) {
   const read = (path: string) => readFileSync(resolve(root, path), "utf8");
   compareVersions(
-    "plugin.json",
-    JSON.parse(read("plugin.json")).version,
+    manifests.plugin,
+    JSON.parse(read(manifests.plugin)).version,
     resolve(root, host),
     JSON.parse(read(host)).version,
   );
   const lockfile = JSON5.parse(read("bun.lock")) as {
     workspaces?: Record<string, { version?: unknown }>;
   };
-  for (const workspace of ["packages/rill-compiler", "packages/standard"]) {
-    const manifest = `${workspace}/package.json`;
+  for (const unit of ["compiler", "standard"] as const) {
+    const manifest = manifests[unit];
+    const workspace = workspaces[unit];
     compareVersions(
       manifest,
       JSON.parse(read(manifest)).version,
@@ -38,8 +40,8 @@ function checkReleaseVersions(root: string) {
       lockfile.workspaces?.[workspace]?.version,
     );
     compareVersions(
-      "plugin.json",
-      JSON.parse(read("plugin.json")).version,
+      manifests.plugin,
+      JSON.parse(read(manifests.plugin)).version,
       manifest,
       JSON.parse(read(manifest)).version,
     );
