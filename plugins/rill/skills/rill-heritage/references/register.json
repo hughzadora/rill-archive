@@ -42,7 +42,7 @@
       },
       "integration": ["plugins/rill/skills/brainstorming"],
       "version_source": "The reviewed source.revision in this register; Rill does not install or select a superpowers version.",
-      "follow_up": "Update this entry, the bundled files, the notice, and the vendored-path exclusions in .prettierignore, .oxlintrc.json, .rumdl.toml, and .semgrepignore together when the adopted source, license, or integration changes."
+      "follow_up": "Update this entry, the bundled files, the notice, and the vendored-path exclusions in .oxlintrc.json and .rumdl.toml together when the adopted source, license, or integration changes."
     },
     {
       "id": "mattpocock-grill-me",

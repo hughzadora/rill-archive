@@ -36,15 +36,10 @@ for (const [name, version] of Object.entries(versions)) {
   }
   requireExact(name, version);
 }
-requireExact("semgrep", quality.semgrep);
-requireExact("oasdiff", quality.oasdiff);
-requireChecksum("oasdiff-linux-amd64-sha256", quality["oasdiff-linux-amd64-sha256"]);
-requireChecksum("gitleaks-linux-amd64-sha256", versions["gitleaks-linux-amd64-sha256"]);
-requireChecksum("shellcheck-linux-amd64-sha256", versions["shellcheck-linux-amd64-sha256"]);
-requireChecksum(
-  "editorconfig-checker-linux-amd64-sha256",
-  versions["editorconfig-checker-linux-amd64-sha256"],
-);
+for (const [name, version] of Object.entries(quality)) {
+  if (name.endsWith("-sha256")) requireChecksum(name, version);
+  else requireExact(name, version);
+}
 
 const pythonSource =
   execFileSync("git", [
