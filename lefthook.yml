@@ -13,3 +13,10 @@ commit-msg:
   commands:
     commitlint:
       run: bun --bun run commitlint --edit "{1}"
+pre-push:
+  commands:
+    verify-pr:
+      run: |
+        case "$(git branch --show-current)" in
+          feature/*) just workflow-prerun ;;
+        esac

@@ -28,3 +28,9 @@ test("the coordinated candidate preserves the historical archives", async () => 
     "f957ec364fefc49e46bfef3bd6be52898357c8b429b997b47270a1e5caf651cd",
   );
 });
+
+test("recorded development builds reject different bytes", () => {
+  const archive = "rill-standard-0.1.0-dev.101.tgz";
+  const pins = checksums(`${digest}  ${archive}`);
+  expect(() => verifyAsset(pins, archive, "0".repeat(64))).toThrow("changed");
+});
