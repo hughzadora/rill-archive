@@ -64,6 +64,20 @@ test("enabled features provide isolated immutable metadata and scoped helpers", 
   }
 });
 
+test("helpers depend only on their own capability", () => {
+  const cases = [
+    ["api", ["getApiPath", "getUserAgent"]],
+    ["storage", ["getStorageKey"]],
+    ["pagination", ["PaginationQuerySchema"]],
+    ["cli", []],
+    ["claudePlugin", []],
+  ] as const;
+  for (const [key, helpers] of cases) {
+    const result = createStandard(fixture({ ...disabled, [key]: enabled[key] }));
+    expect(Object.keys(result).sort()).toEqual(["APP_SCHEMA", ...helpers].sort());
+  }
+});
+
 test("each feature is explicit and conditional metadata is strict", () => {
   for (const key of Object.keys(disabled)) {
     expect(() => createStandard(fixture({ ...disabled, [key]: undefined }))).toThrow();
