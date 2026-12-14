@@ -6,7 +6,8 @@
         "src/index.ts",
         "scripts/check-release-versions.ts",
         "scripts/prepare-release.ts",
-        "scripts/package-release.ts"
+        "scripts/package-release.ts",
+        "scripts/tidy-repository.ts"
       ],
       "project": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"]
     },
