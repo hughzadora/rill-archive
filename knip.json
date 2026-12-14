@@ -8,17 +8,9 @@
         "scripts/tidy-repository.ts",
         "scripts/*.test.ts",
         "test/**/*.test.ts",
-        "toolchain/*.ts",
-        "evals/runner/run.ts",
-        "evals/**/*.test.ts"
+        "toolchain/*.ts"
       ],
-      "project": [
-        "src/**/*.ts",
-        "test/**/*.ts",
-        "scripts/**/*.ts",
-        "evals/**/*.ts",
-        "toolchain/**/*.ts"
-      ],
+      "project": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts", "toolchain/**/*.ts"],
       "ignoreDependencies": ["dependency-cruiser", "oxfmt", "turbo"]
     },
     "packages/rill-compiler": {

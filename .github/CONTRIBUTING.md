@@ -88,8 +88,9 @@ Run `just check` before every pull request. It includes both strict host
 validations, sandbox tests, all workspace tests, full public and custom
 Semgrep scans and release guards. CI runs the same command; it also checks
 PR messages with `just commits <base-sha> <head-sha>`. Use `just test` for
-the test tier alone. Model-backed evals are separate and documented in
-[evals/README.md](../evals/README.md). A failing gate blocks the change.
+the test tier alone. `just evals` runs the separate model-backed suite through
+the host's own evaluator, so it needs a signed-in account and network access
+and is never part of `check`. A failing gate blocks the change.
 
 ## Edit the README
 

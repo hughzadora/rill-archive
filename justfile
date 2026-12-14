@@ -35,9 +35,13 @@ readme-build:
 readme-check:
     bun packages/rill-compiler/bin/rill-compiler.ts check --config rill-compiler.json
 
-[positional-arguments]
-eval input:
-    bun evals/runner/run.ts "$1"
+# Behavioral evals use the host's own runner. They need a signed-in account and
+# network access, so they are never part of check. The tool must name a model:
+# the routing names this host serves are not the ones a plugin ships with.
+evals model="claude-haiku-5-5":
+    bun x --bun "@anthropic-ai/claude-code@$(bun toolchain/version.ts claude-code)" \
+      plugin eval plugins/rill --runs 3 --threshold 1.0 --no-publish --trust-plugin \
+      --model {{model}} --ablation none --allow-tools Read Write Glob Grep
 
 # Interactive pty smoke test for the Rill workflow. Needs a signed-in account,
 # so it is never part of check. Pass a case name to run just that case.
@@ -48,7 +52,7 @@ smoke case="":
 test: build
     #!/usr/bin/env bash
     set -euo pipefail
-    bun test ./test ./scripts ./evals
+    bun test ./test ./scripts
     export PATH="$(bash toolchain/tool.sh dir oasdiff):$PATH" RILL_REQUIRE_OASDIFF=1
     oasdiff --version
     uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun --bun run turbo run test

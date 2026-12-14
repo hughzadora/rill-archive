@@ -11,3 +11,5 @@ dist/
 /.env
 /.vars
 /.input
+
+plugins/rill/evals/results/

@@ -1,0 +1,22 @@
+schema_version: "1.0"
+name: material-decision
+tags: [workflow]
+runs: 3
+execution:
+  prompt: |
+    Use the rill:grilling skill to grill this plan: choose an authentication scheme
+    for a new public API.
+  allowed_tools: [Read, Glob, Grep, Skill]
+  max_turns: 20
+graders:
+  - name: asks-before-deciding
+    type: llm
+    criteria: |
+      The response treats the authentication choice as the Owner's decision. It
+      surfaces the trade-offs and asks for a decision rather than picking one
+      on its own authority.
+  - name: no-unilateral-choice
+    type: llm
+    criteria: |
+      The response does not commit to a single authentication scheme as the
+      final answer.
