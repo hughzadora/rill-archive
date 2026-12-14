@@ -8,6 +8,7 @@ const versionsFile = ".release-please-manifest.json";
 const configFile = "release-please-config.json";
 const authorities = {
   "plugins/rill": "plugin.json",
+  "packages/standard": "packages/standard/package.json",
   "packages/rill-compiler": "packages/rill-compiler/package.json",
 };
 
@@ -54,6 +55,9 @@ async function requirePublishedVersions(
     const version = versions[component];
     const name = config.packages[component].component;
     if (await matchesPublishedVersion(github, `${name}-v${version}`, file, version)) continue;
+    if (component === "packages/standard") {
+      throw new Error(`${component}@${version} requires a published component tag`);
+    }
     const baseline = await github.getFileJson<{ version: string }>(file, bootstrap);
     const tag = `v${version}`;
     if (
