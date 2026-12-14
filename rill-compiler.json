@@ -1,0 +1,11 @@
+{
+  "schema_version": 3,
+  "source": "readme.source.md",
+  "repository": "hughzadora/rill",
+  "version_source": "plugin.json",
+  "badges": {
+    "version": true,
+    "license": { "spdx": "MIT", "path": "LICENSE" },
+    "workflow": "ci.yml"
+  }
+}

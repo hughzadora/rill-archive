@@ -1,2 +1,2 @@
 [MD033]
-allowed-elements = ["details", "summary"]
+allowed-elements = ["a", "details", "img", "p", "summary"]
