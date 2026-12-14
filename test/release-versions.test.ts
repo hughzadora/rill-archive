@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-const CHECK = join(process.cwd(), "scripts/check-plugin-version.ts");
+const CHECK = join(process.cwd(), "scripts/check-release-versions.ts");
 const BUN = process.execPath;
+const compiler = "packages/rill-compiler";
 
 function fixture(rootVersion: string | undefined, hostVersion: string | undefined) {
   const root = mkdtempSync(join(tmpdir(), "rill-plugin-version-"));
@@ -21,6 +22,9 @@ function fixture(rootVersion: string | undefined, hostVersion: string | undefine
   };
   writeFileSync(join(root, "plugin.json"), JSON.stringify(rootManifest));
   writeFileSync(join(hostDirectory, "plugin.json"), JSON.stringify(hostManifest));
+  mkdirSync(join(root, compiler), { recursive: true });
+  writeFileSync(join(root, compiler, "package.json"), '{"version":"0.9.0"}');
+  writeFileSync(join(root, "bun.lock"), `{workspaces:{"${compiler}":{version:"0.9.0",},},}`);
   return root;
 }
 
@@ -28,12 +32,24 @@ function runCheck(root: string) {
   return spawnSync(BUN, [CHECK], { cwd: root, encoding: "utf8" });
 }
 
-test("plugin version gate accepts matching authoritative and host manifest versions", () => {
+test("the version gate accepts different versions for independently released units", () => {
   const root = fixture("1.2.3", "1.2.3");
   try {
     const result = runCheck(root);
     expect(result.error).toBeUndefined();
     expect(result.status).toBe(0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the version gate rejects a stale Bun workspace version", () => {
+  const root = fixture("1.2.3", "1.2.3");
+  try {
+    writeFileSync(join(root, compiler, "package.json"), '{"version":"0.9.1"}');
+    const result = runCheck(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${compiler}/package.json (0.9.1) and bun.lock (0.9.0)`);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -7,7 +7,7 @@ install:
 hooks-install:
     bun run hooks:install
 
-check: lint format-check typecheck architecture deadcode markdown readme-check plugin-version test semgrep
+check: lint format-check typecheck architecture deadcode markdown readme-check release-versions test semgrep
 
 readme-build:
     bun packages/rill-compiler/bin/rill-compiler.ts build --config rill-compiler.json
@@ -36,8 +36,16 @@ architecture:
 deadcode:
     bun run knip
 
-plugin-version:
-    bun scripts/check-plugin-version.ts
+release-versions:
+    bun scripts/check-release-versions.ts
+
+[positional-arguments]
+release-prepare destination:
+    bun scripts/prepare-release.ts "$1"
+
+[positional-arguments]
+release-package commit destination:
+    bun scripts/package-release.ts "$1" "$2"
 
 markdown:
     uvx --from "rumdl==$(bun toolchain/version.ts rumdl)" rumdl check .

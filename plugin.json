@@ -1,9 +1,11 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "rill",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "description": "An agent engineering workflow shaped by Owner preferences, using upstream pstack and local-first verification.",
-  "author": { "name": "hughzadora" },
+  "author": {
+    "name": "hughzadora"
+  },
   "repository": "https://github.com/hughzadora/rill",
   "license": "MIT"
 }
