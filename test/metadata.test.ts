@@ -10,6 +10,7 @@ const market = ".claude-plugin/marketplace.json";
 const compiler = "packages/rill-compiler/package.json";
 const standard = "packages/standard/package.json";
 const files = ["package.json", "plugin.json", host, market, compiler, standard];
+const project = "rill-compiler.json";
 
 test("Rill exposes only immutable metadata and resolves versions by unit", () => {
   expect(Object.isFrozen(APP_SCHEMA.features)).toBe(true);
@@ -44,6 +45,7 @@ test("metadata check never writes; sync converges without changing version autho
   try {
     for (const file of [
       ...files,
+      project,
       "packages/rill-compiler/bin/rill-compiler.ts",
       "packages/rill-compiler/bin/rill-quality.ts",
     ]) {
@@ -70,6 +72,31 @@ test("metadata check never writes; sync converges without changing version autho
     );
     for (const file of ["plugin.json", compiler, standard])
       expect(JSON.parse(read(file)).version).toBe(JSON.parse(before[files.indexOf(file)]).version);
+    // One manifest carries several derived fields, so a sync keeps both.
+    const plugin = JSON.parse(read("plugin.json"));
+    plugin.version = "9.9.9";
+    writeFileSync(at("plugin.json"), JSON.stringify(plugin));
+    writeFileSync(at(compiler), JSON.stringify({ ...JSON.parse(read(compiler)), bin: {} }));
+    expect(run("check").stderr).toContain("metadata drift");
+    expect(run("sync").status).toBe(0);
+    expect(JSON.parse(read(compiler)).version).toBe("9.9.9");
+    expect(Object.keys(JSON.parse(read(compiler)).bin)).toEqual(
+      manifest.appMeta.features.cli.binaries,
+    );
+    // The project manifest is the one source for the project identity.
+    const config = JSON.parse(read(project));
+    config.repository = "example/other";
+    writeFileSync(at(project), JSON.stringify(config));
+    expect(run("check").stderr).toContain("metadata drift");
+    expect(run("sync").status).toBe(0);
+    for (const file of ["plugin.json", host, compiler])
+      expect(JSON.parse(read(file)).repository).toBe("https://github.com/example/other");
+    expect(JSON.parse(read("plugin.json")).author.name).toBe("example");
+    expect(JSON.parse(read(host)).author.name).toBe("example");
+    expect(JSON.parse(read(market)).owner.name).toBe("example");
+    writeFileSync(at(project), readFileSync(project, "utf8"));
+    expect(run("sync").status).toBe(0);
+    expect(run("check").status).toBe(0);
     rmSync(at("packages/rill-compiler/bin/rill-quality.ts"));
     expect(run("check").status).not.toBe(0);
     manifest.appMeta.features.cli = false;
