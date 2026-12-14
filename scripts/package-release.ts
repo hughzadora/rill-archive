@@ -68,7 +68,8 @@ const priorMask = process.umask(0o002);
 try {
   mkdirSync(root);
   mkdirSync(archives);
-  const archive = ["-c", "tar.umask=0002", "archive", "--mtime=@0"];
+  // Preserve the original candidate tar timestamp in UTC.
+  const archive = ["-c", "tar.umask=0002", "archive", "--mtime=2026-12-14T15:44:08Z"];
   execFileSync("tar", ["-xpf", "-", "-C", root], {
     input: execFileSync("git", [...archive, tree], { maxBuffer: 64 * 1024 * 1024 }),
   });
