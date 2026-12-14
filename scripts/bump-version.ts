@@ -2,8 +2,9 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { manifests, root } from "../src/layout";
 
-const file = "plugin.json";
+const file = manifests.plugin;
 const manifest = JSON.parse(readFileSync(file, "utf8")) as { name?: string; version?: string };
 const current = manifest.version;
 if (
@@ -25,7 +26,6 @@ try {
     stdio: "ignore",
   });
   const next = JSON.parse(readFileSync(join(stage, "package.json"), "utf8")).version as string;
-  const root = resolve(import.meta.dir, "..");
   const formatted = execFileSync(
     process.execPath,
     [resolve(root, "node_modules/.bin/oxfmt"), "-c", "oxfmt.json", "--stdin-filepath", file],

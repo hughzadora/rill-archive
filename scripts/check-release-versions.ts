@@ -1,7 +1,7 @@
 import { JSON5 } from "bun";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { manifests, workspaces } from "../src/layout";
+import { lockfile, manifests, workspaces } from "../src/layout";
 
 const host = manifests.host;
 
@@ -27,7 +27,7 @@ function checkReleaseVersions(root: string) {
     resolve(root, host),
     JSON.parse(read(host)).version,
   );
-  const lockfile = JSON5.parse(read("bun.lock")) as {
+  const lock = JSON5.parse(read(lockfile)) as {
     workspaces?: Record<string, { version?: unknown }>;
   };
   for (const unit of ["compiler", "standard"] as const) {
@@ -36,8 +36,8 @@ function checkReleaseVersions(root: string) {
     compareVersions(
       manifest,
       JSON.parse(read(manifest)).version,
-      "bun.lock",
-      lockfile.workspaces?.[workspace]?.version,
+      lockfile,
+      lock.workspaces?.[workspace]?.version,
     );
     compareVersions(
       manifests.plugin,

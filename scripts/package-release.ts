@@ -12,7 +12,16 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { checksums, verifyAsset } from "./release-integrity";
-import { appCode, manifests, marketplaceRoot, pluginRoot, workspaces } from "../src/layout";
+import {
+  appCode,
+  bunVersion,
+  lockfile,
+  manifests,
+  marketplaceRoot,
+  pluginRoot,
+  releaseLedger,
+  workspaces,
+} from "../src/layout";
 
 const compiler = workspaces.compiler;
 const standard = workspaces.standard;
@@ -28,10 +37,10 @@ function git(...args: string[]) {
 
 const commit = git("rev-parse", "--verify", `${source}^{commit}`);
 if (commit !== source) throw new Error(`Expected the source commit itself, got ${commit}`);
-const expectedBun = git("show", `${commit}:.bun-version`);
+const expectedBun = git("show", `${commit}:${bunVersion}`);
 if (Bun.version !== expectedBun) throw new Error(`Expected Bun ${expectedBun}, got ${Bun.version}`);
 const tree = git("rev-parse", `${commit}^{tree}`);
-const pins = checksums(git("show", `${commit}:release/SHA256SUMS`));
+const pins = checksums(git("show", `${commit}:${releaseLedger}`));
 const calculated = execFileSync("bash", ["scripts/version.sh", commit], {
   encoding: "utf8",
 }).trim();
@@ -99,7 +108,7 @@ try {
     data.version = version;
     writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
   }
-  const lock = join(root, "bun.lock");
+  const lock = join(root, lockfile);
   const data = Bun.JSON5.parse(readFileSync(lock, "utf8")) as {
     workspaces: Record<string, { version: string }>;
   };

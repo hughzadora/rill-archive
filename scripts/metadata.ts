@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { readProject } from "../src/manifest";
-import { manifests, pluginRoot, workspaces } from "../src/layout";
+import { manifests, pluginRoot, projectInput, workspaces } from "../src/layout";
 
 const mode = process.argv[2];
 if (mode !== "check" && mode !== "sync") throw new Error("Expected check or sync");
@@ -34,11 +34,11 @@ function objectField(current: Record<string, unknown>, key: string): Record<stri
 let identity: { owner: string; url: string } | undefined;
 function projectIdentity() {
   if (identity) return identity;
-  const { repository } = JSON.parse(readFileSync("rill-compiler.json", "utf8")) as {
+  const { repository } = JSON.parse(readFileSync(projectInput, "utf8")) as {
     repository?: string;
   };
   const match = /^([\w.-]+)\/[\w.-]+$/.exec(repository ?? "");
-  if (!match) throw new Error("rill-compiler.json must declare an owner/project repository");
+  if (!match) throw new Error(`${projectInput} must declare an owner/project repository`);
   identity = { owner: match[1], url: `https://github.com/${repository}` };
   return identity;
 }
