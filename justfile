@@ -19,9 +19,6 @@ toolchain:
 pins: build
     bun toolchain/check-pins.ts
 
-hooks-install:
-    bun run hooks:install
-
 [positional-arguments]
 commits base head:
     bun --bun run commitlint --from "$1" --to "$2" --verbose
