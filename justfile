@@ -52,16 +52,7 @@ test: build
     #!/usr/bin/env bash
     set -euo pipefail
     bun test ./test ./scripts ./evals
-    temp="$(mktemp -d)"
-    trap 'rm -rf "$temp"' EXIT
-    mkdir "$temp/download" "$temp/bin"
-    version="$(bun toolchain/version.ts oasdiff)"
-    checksum="$(bun toolchain/version.ts oasdiff-linux-amd64-sha256)"
-    asset="oasdiff_${version}_linux_amd64.tar.gz"
-    curl --fail --silent --show-error --location "https://github.com/oasdiff/oasdiff/releases/download/v${version}/${asset}" --output "$temp/download/$asset"
-    printf '%s  %s\n' "$checksum" "$temp/download/$asset" | sha256sum --check --strict
-    tar -xzf "$temp/download/$asset" -C "$temp/bin" oasdiff
-    export PATH="$temp/bin:$PATH" RILL_REQUIRE_OASDIFF=1
+    export PATH="$(bash toolchain/tool.sh dir oasdiff):$PATH" RILL_REQUIRE_OASDIFF=1
     oasdiff --version
     uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun --bun run turbo run test
 
@@ -103,7 +94,7 @@ version-check:
     bash scripts/version-check.sh
 
 workflow-lint:
-    bash toolchain/run-tool.sh actionlint
+    bash toolchain/tool.sh actionlint
 
 workflow-prerun: workflow-lint
     bash scripts/prerun.sh
@@ -140,59 +131,25 @@ secrets: secrets-gitleaks
 
 [positional-arguments]
 secrets-gitleaks:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    temp="$(mktemp -d)"; trap 'rm -rf "$temp"' EXIT
-    asset="gitleaks_$(bun toolchain/version.ts gitleaks)_linux_x64.tar.gz"
-    curl --fail --silent --show-error --location "https://github.com/gitleaks/gitleaks/releases/download/v$(bun toolchain/version.ts gitleaks)/$asset" --output "$temp/$asset"
-    printf '%s  %s\n' "$(bun toolchain/version.ts gitleaks-linux-amd64-sha256)" "$temp/$asset" | sha256sum --check --strict
-    tar -xzf "$temp/$asset" -C "$temp" gitleaks
-    set +e
-    "$temp/gitleaks" git --redact --report-path "$temp/report-git.json" --exit-code 1 . > /dev/null
-    git_status=$?
-    "$temp/gitleaks" dir --redact --report-path "$temp/report-dir.json" --exit-code 1 . > /dev/null
-    dir_status=$?
-    set -e
-    failed=0
-    for report in "$temp/report-git.json" "$temp/report-dir.json"; do
-      count="$(jq 'length' "$report")"
-      if [ "$count" -gt 0 ]; then
-        jq -r --arg gate "$(basename "$report" .json)" '.[] | "\($gate): \(.RuleID) at \(.File):\(.StartLine) (secret redacted)"' "$report"
-        failed=1
-      fi
-    done
-    if [ "$git_status" -ne 0 ] || [ "$dir_status" -ne 0 ] || [ "$failed" -ne 0 ]; then
-      exit 1
-    fi
+    bash toolchain/tool.sh gitleaks git --redact --exit-code 1 --verbose .
+    bash toolchain/tool.sh gitleaks dir --redact --exit-code 1 --verbose .
 
 editorconfig:
     #!/usr/bin/env bash
     set -euo pipefail
     test -f .editorconfig || { echo "editorconfig: .editorconfig is mandatory" >&2; exit 1; }
-    temp="$(mktemp -d)"; trap 'rm -rf "$temp"' EXIT
-    version="$(bun toolchain/version.ts editorconfig-checker)"
-    asset="editorconfig-checker-linux-amd64.tar.gz"
-    curl --fail --silent --show-error --location "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v${version}/${asset}" --output "$temp/$asset"
-    printf '%s  %s\n' "$(bun toolchain/version.ts editorconfig-checker-linux-amd64-sha256)" "$temp/$asset" | sha256sum --check --strict
-    tar -xzf "$temp/$asset" -C "$temp" editorconfig-checker
-    "$temp/editorconfig-checker" --version
-    "$temp/editorconfig-checker"
+    bash toolchain/tool.sh editorconfig-checker
 
 shell:
     #!/usr/bin/env bash
     set -euo pipefail
     temp="$(mktemp -d)"; trap 'rm -rf "$temp"' EXIT
-    asset="shellcheck-v$(bun toolchain/version.ts shellcheck).linux.x86_64.tar.xz"
-    curl --fail --silent --show-error --location "https://github.com/koalaman/shellcheck/releases/download/v$(bun toolchain/version.ts shellcheck)/$asset" --output "$temp/archive.tar.xz"
-    printf '%s  %s\n' "$(bun toolchain/version.ts shellcheck-linux-amd64-sha256)" "$temp/archive.tar.xz" | sha256sum --check --strict
-    tar -xJf "$temp/archive.tar.xz" -C "$temp"
-    "$temp/shellcheck-v$(bun toolchain/version.ts shellcheck)/shellcheck" --version
     git ls-files -z --cached --others --exclude-standard -- '*.sh' '*.bash' > "$temp/scripts.list"
     mapfile -d '' scripts < "$temp/scripts.list"
     if [ "${#scripts[@]}" -eq 0 ]; then
       echo "shellcheck: no shell scripts to check"
     else
-      "$temp/shellcheck-v$(bun toolchain/version.ts shellcheck)/shellcheck" --severity=style "${scripts[@]}"
+      bash toolchain/tool.sh shellcheck --severity=style "${scripts[@]}"
     fi
 
 semgrep-custom:
