@@ -15,6 +15,32 @@ While a child issue is in flight, keep one native Todo task for it in the
 working session. The Todo shows live progress and never replaces the issue as
 the record.
 
+## Set up a working checkout
+
+Rill needs Bun, just, uv, and Bubblewrap. CI pins the versions and is the
+authoritative source for them; match the pins locally or accept the newest
+release.
+
+| Tool       | Version source                                 | Role                                  |
+| ---------- | ---------------------------------------------- | ------------------------------------- |
+| Bun        | `.bun-version`                                 | Runtime, package manager, test runner |
+| just       | `.github/workflows/ci.yml`                     | The only task entry point             |
+| uv         | `.github/workflows/ci.yml`                     | Runs the pinned `rumdl` and `semgrep` |
+| Bubblewrap | distribution package                           | Eval runner sandbox                   |
+| oasdiff    | `packages/rill-compiler/quality/versions.json` | OpenAPI contract tests                |
+
+Install the locked JavaScript dependencies first:
+
+```sh
+bun install --frozen-lockfile
+```
+
+`just check` runs the pinned Markdown and Semgrep tools through `uvx`, so `uv`
+must be on `PATH` even before you install anything with it. The OpenAPI
+contract tests use `oasdiff` when it is available; CI enforces it by setting
+`RILL_REQUIRE_OASDIFF=1`, and the exact download and SHA-256 verification
+commands are in `.github/workflows/ci.yml`.
+
 ## Branch and worktree lifecycle
 
 1. Read the owning issue completely and check the latest `test` SHA, branch
@@ -51,6 +77,38 @@ Why: why it was needed.
 How: how it was implemented and verified.
 ```
 
+## Run the repository checks
+
+`just check` is the umbrella gate. It runs `oxlint`, `oxfmt --check`,
+`tsc --noEmit`, dependency-cruiser, Knip, `rumdl check .`, the README drift
+check, the release version check, `bun test`, and a Semgrep scan. Run it before
+every pull request, together with the host validation that CI performs:
+
+```sh
+just check
+claude plugin validate . --strict
+claude plugin validate plugins/rill --strict
+```
+
+`bun test` is part of `just check`; run it alone while iterating. The eval
+runner tests need Bubblewrap. Model-backed eval runs are separate from the
+gates and are documented in `evals/README.md`. A failing gate blocks the
+change; classify any other finding with the defect discipline in
+[AGENTS.md](../AGENTS.md).
+
+## Edit the README
+
+The README is generated: edit `readme.source.md`, never `README.md`. Badges and
+the version come from `rill-compiler.json` and `plugin.json`.
+
+```sh
+just readme-build   # regenerate README.md from readme.source.md
+just readme-check   # fail if README.md is stale, without writing
+```
+
+Commit `readme.source.md` and the regenerated `README.md` together; the drift
+check rejects a commit where they disagree.
+
 ## Pull requests and checks
 
 Open a focused pull request into `test`, linked to its issue. Record in the body:
@@ -59,16 +117,6 @@ Open a focused pull request into `test`, linked to its issue. Record in the body
 - the checks run and their results,
 - known exceptions and how to reproduce them,
 - the recovery step if the change is reverted.
-
-Run the local gate before opening the pull request:
-
-```sh
-bun install --frozen-lockfile
-just check
-bun test
-claude plugin validate . --strict
-claude plugin validate plugins/rill --strict
-```
 
 The required checks on `test` are `verify` and `analyze (javascript-typescript)`.
 Merge only after both pass, and after the independent `/advisor` review. The
@@ -92,11 +140,3 @@ that is not merged, `main`, `test`, or the checkout the command itself runs in,
 and it reports what it left in place. Nothing is force-deleted.
 
 Begin the next issue from the fresh `test` tip, not from a stale branch.
-
-## Reporting defects
-
-Classify a finding before fixing it. Correctness, security, privacy,
-reliability, release and recovery, and required-gate defects block delivery.
-Non-structural, non-behavioral, low-impact findings are recorded in the owning
-issue or fixed only when the correction is clear and bounded; they do not hold
-the issue open and are not looped on.
