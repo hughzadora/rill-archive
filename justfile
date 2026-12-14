@@ -47,6 +47,9 @@ release-prepare destination:
 release-package commit destination:
     bun scripts/package-release.ts "$1" "$2"
 
+tidy:
+    bun scripts/tidy-repository.ts
+
 markdown:
     uvx --from "rumdl==$(bun toolchain/version.ts rumdl)" rumdl check .
 

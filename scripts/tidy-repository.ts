@@ -1,0 +1,81 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
+
+const args = process.argv.slice(2);
+function value(flag: string): string | undefined {
+  const index = args.indexOf(flag);
+  return index >= 0 && args[index + 1] ? resolve(args[index + 1]) : undefined;
+}
+const root = value("--root") ?? process.cwd();
+const base = args[args.indexOf("--base") + 1] ?? "origin/test";
+const protectedBranches = new Set(["main", "test"]);
+
+const git = (gitArgs: string[], cwd: string = root) =>
+  execFileSync("git", gitArgs, { cwd, encoding: "utf8" }).trim();
+const gitOk = (gitArgs: string[], cwd: string = root) =>
+  spawnSync("git", gitArgs, { cwd, encoding: "utf8" }).status === 0;
+const worktrees = () =>
+  git(["worktree", "list", "--porcelain"])
+    .split("\n")
+    .filter((line) => line.startsWith("worktree "))
+    .map((line) => line.slice("worktree ".length));
+
+let actions = 0;
+const runFrom = resolve(process.cwd());
+for (const path of worktrees()) {
+  if (resolve(path) === runFrom || resolve(path) === resolve(root)) {
+    continue; // never remove the checkout this command runs in or the audited root
+  }
+  const branch = git(["branch", "--show-current"], path);
+  const detached = branch.length === 0;
+  const merged =
+    (detached && gitOk(["merge-base", "--is-ancestor", "HEAD", base], path)) ||
+    (!detached &&
+      !protectedBranches.has(branch) &&
+      gitOk(["merge-base", "--is-ancestor", branch, base]));
+  if (!merged) {
+    console.log(`keep ${path} (${branch || "detached HEAD"}): not merged into ${base}`);
+    continue;
+  }
+  if (detached) {
+    console.log(`keep ${path} (detached HEAD): merged but not owned by a branch`);
+    continue;
+  }
+  const status = git(["status", "--porcelain"], path);
+  if (status.length > 0) {
+    console.log(`keep ${path} (${branch}): uncommitted changes`);
+    continue;
+  }
+  rmSync(path, { recursive: true, force: true });
+  git(["worktree", "prune"]);
+  console.log(`removed worktree ${path} (${branch})`);
+  actions++;
+}
+
+const self = git(["branch", "--show-current"]);
+for (const branch of git(["branch", "--format", "%(refname:short)"]).split("\n")) {
+  if (protectedBranches.has(branch) || branch === self) continue;
+  if (!gitOk(["merge-base", "--is-ancestor", branch, base])) continue;
+  const occupied = worktrees().some((path) => git(["branch", "--show-current"], path) === branch);
+  if (occupied) continue;
+  try {
+    git(["branch", "-d", branch]);
+    console.log(`deleted merged branch ${branch}`);
+    actions++;
+  } catch {
+    console.log(`keep branch ${branch}: delete refused`);
+  }
+}
+for (const path of worktrees()) {
+  const branch = git(["branch", "--show-current"], path);
+  if (
+    branch &&
+    !protectedBranches.has(branch) &&
+    !gitOk(["merge-base", "--is-ancestor", branch, base])
+  ) {
+    console.log(`unmerged worktree ${path} (${branch}) left in place`);
+  }
+}
+
+if (actions === 0) console.log("nothing to tidy");
