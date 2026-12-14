@@ -13,7 +13,8 @@ git clone -q --no-hardlinks . "$temp/repo"
 git -C "$temp/repo" remote set-url origin https://github.com/hughzadora/rill.git
 git -C "$temp/repo" checkout -q -B test "$base"
 git -C "$temp/repo" -c user.name=act -c user.email=act@example.invalid merge --no-ff --no-edit "$head"
-jq -n --arg base "$base" --arg head "$head" --arg branch "$branch" \
+merge=$(git -C "$temp/repo" rev-parse HEAD)
+jq -n --arg base "$base" --arg head "$merge" --arg branch "$branch" \
   '{action:"synchronize",number:1,pull_request:{number:1,base:{ref:"test",sha:$base},head:{ref:$branch,sha:$head}}}' > "$temp/event.json"
 bash toolchain/run-tool.sh act pull_request -C "$temp/repo" -W .github/workflows/ci.yml \
   -j verify -e "$temp/event.json" -P ubuntu-latest=-self-hosted \

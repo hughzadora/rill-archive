@@ -110,8 +110,8 @@ Before pushing a PR branch, fetch `origin/test`, commit the changes and run
 (actionlint), merges HEAD into a temporary clone of `test` and runs the CI
 `verify` job with act on the local host. Only run trusted
 changes. Install Bubblewrap and the pinned tools first. The job uses the
-host kernel for nested sandbox tests and verifies all bootstrap versions. Resolve failures before pushing. Hosted checks
-remain required.
+host kernel for nested sandbox tests and verifies all bootstrap versions.
+Resolve failures before pushing. Hosted checks remain required.
 
 ## Pull requests and checks
 
