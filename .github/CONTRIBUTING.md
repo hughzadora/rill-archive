@@ -105,7 +105,8 @@ just readme-check   # fail if README.md is stale, without writing
 Commit `readme.source.md` and the regenerated `README.md` together; the drift
 check rejects a commit where they disagree.
 
-The installed Lefthook pre-push hook runs the prerun on `feature/*`.
+The installed Lefthook pre-push hook runs the prerun on every branch except
+`main` and `test`, so any branch prefix is covered.
 Before pushing a PR branch, fetch `origin/test`, commit the changes and run
 `just workflow-prerun` on Linux. It runs `just workflow-lint`
 (actionlint), merges HEAD into a temporary clone of `test` and runs the CI
