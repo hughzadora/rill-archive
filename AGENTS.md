@@ -101,9 +101,9 @@ behavior.
 - Each external tool version has one authoritative source beside its
   enforcement code; CI and `just` read that source rather than duplicating
   versions.
-- Each release unit follows SemVer and increments from `0.0.100` for new
-  packages, so every distribution has comparable patch growth and no fast
-  minor/major jumps.
+- Each release unit follows SemVer from `0.0.100`: new packages start there
+  and development increments the patch digit (0.0.100, 0.0.101, ...), never
+  minor or major during development.
 - Each release unit has exactly one version authority: the plugin is the root
   `plugin.json`, the compiler is `packages/rill-compiler/package.json`, and
   Standard is `packages/standard/package.json`. Host

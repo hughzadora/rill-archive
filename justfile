@@ -130,11 +130,22 @@ secrets-gitleaks:
     printf '%s  %s\n' "$(bun toolchain/version.ts gitleaks-linux-amd64-sha256)" "$temp/$asset" | sha256sum --check --strict
     tar -xzf "$temp/$asset" -C "$temp" gitleaks
     set +e
-    "$temp/gitleaks" detect --no-banner --exit-code 1 --redact --report-path "$temp/report.json"
-    status=$?
+    "$temp/gitleaks" git --redact --report-path "$temp/report-git.json" --exit-code 1 . > /dev/null
+    git_status=$?
+    "$temp/gitleaks" dir --redact --report-path "$temp/report-dir.json" --exit-code 1 . > /dev/null
+    dir_status=$?
     set -e
-    test $status -eq 0 || { jq -e 'length == 0' "$temp/report.json" >/dev/null || cat "$temp/report.json"; exit $status; }
-    jq -e 'length == 0' "$temp/report.json" >/dev/null
+    failed=0
+    for report in "$temp/report-git.json" "$temp/report-dir.json"; do
+      count="$(jq 'length' "$report")"
+      if [ "$count" -gt 0 ]; then
+        jq -r --arg gate "$(basename "$report" .json)" '.[] | "\($gate): \(.RuleID) at \(.File):\(.StartLine) (secret redacted)"' "$report"
+        failed=1
+      fi
+    done
+    if [ "$git_status" -ne 0 ] || [ "$dir_status" -ne 0 ] || [ "$failed" -ne 0 ]; then
+      exit 1
+    fi
 
 shell:
     #!/usr/bin/env bash
@@ -145,8 +156,13 @@ shell:
     printf '%s  %s\n' "$(bun toolchain/version.ts shellcheck-linux-amd64-sha256)" "$temp/archive.tar.xz" | sha256sum --check --strict
     tar -xJf "$temp/archive.tar.xz" -C "$temp"
     "$temp/shellcheck-v$(bun toolchain/version.ts shellcheck)/shellcheck" --version
-    files="$(git ls-files -z --cached --others --exclude-standard -- '*.sh' '*.bash' | xargs -0 -r printf '%s ')"
-    test -n "$files" && "$temp/shellcheck-v$(bun toolchain/version.ts shellcheck)/shellcheck" --severity=style $files
+    git ls-files -z --cached --others --exclude-standard -- '*.sh' '*.bash' > "$temp/scripts.list"
+    mapfile -d '' scripts < "$temp/scripts.list"
+    if [ "${#scripts[@]}" -eq 0 ]; then
+      echo "shellcheck: no shell scripts to check"
+    else
+      "$temp/shellcheck-v$(bun toolchain/version.ts shellcheck)/shellcheck" --severity=style "${scripts[@]}"
+    fi
 
 semgrep-custom:
     uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun packages/rill-compiler/bin/rill-quality.ts rules --root . --exclude plugins/rill/skills/brainstorming
