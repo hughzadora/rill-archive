@@ -7,7 +7,13 @@ install:
 hooks-install:
     bun run hooks:install
 
-check: lint format-check typecheck architecture deadcode markdown plugin-version test semgrep
+check: lint format-check typecheck architecture deadcode markdown readme-check plugin-version test semgrep
+
+readme-build:
+    bun packages/rill-compiler/bin/rill-compiler.ts build --config rill-compiler.json
+
+readme-check:
+    bun packages/rill-compiler/bin/rill-compiler.ts check --config rill-compiler.json
 
 test:
     bun test
