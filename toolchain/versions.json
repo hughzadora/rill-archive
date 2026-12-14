@@ -18,5 +18,6 @@
   "gitversion": "6.8.2",
   "gitversion-linux-amd64-sha256": "4b9c361952a7bd8230e3dfeb68189ac99fc3059b561b186d8c1fce22a2287dc2",
   "actionlint": "1.7.12",
-  "actionlint-linux-amd64-sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+  "actionlint-linux-amd64-sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
+  "uv-linux-amd64-sha256": "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
 }

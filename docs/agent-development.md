@@ -61,9 +61,10 @@ tracked file against the mandatory `.editorconfig` baseline with pinned
 editorconfig-checker. The release-binary tools run through
 `toolchain/tool.sh`: it uses a PATH binary when its version matches and
 otherwise fetches the checksum-pinned archive once into
-`~/.cache/rill-toolchain`. CI installs uv and just with maintained upstream
-actions; the other tools use the same cached fetch, so no recipe repeats a URL,
-checksum or extraction step.
+`~/.cache/rill-toolchain`. uv runs the same way, so every recipe uses the
+pinned uv whatever version PATH carries. CI installs uv and just with
+maintained upstream actions; the other tools use the same cached fetch, so no
+recipe repeats a URL, checksum or extraction step.
 
 - `.bun-version` pins Bun for bootstrap and commit-derived packaging. Root
   `packageManager` is a checked mirror for Turbo, not a second authority.
