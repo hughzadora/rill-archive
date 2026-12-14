@@ -14,7 +14,7 @@ if (hooksPath.error || hooksPath.status !== 0) {
 }
 
 const hooksDir = resolve(root, hooksPath.stdout.trim());
-const hooks = spawnSync(process.execPath, ["run", "lefthook", "dump"], {
+const hooks = spawnSync(process.execPath, ["--bun", "run", "lefthook", "dump"], {
   cwd: root,
   encoding: "utf8",
 });
@@ -32,7 +32,7 @@ for (const hook of hookNames) {
   }
 }
 
-const install = spawnSync(process.execPath, ["run", "lefthook", "install"], {
+const install = spawnSync(process.execPath, ["--bun", "run", "lefthook", "install"], {
   cwd: root,
   stdio: "inherit",
 });

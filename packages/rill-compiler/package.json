@@ -24,6 +24,7 @@
     "./schema": "./src/schema/input.schema.json"
   },
   "scripts": {
+    "typecheck": "bun --bun run tsrs --noEmit",
     "test": "bun test"
   },
   "dependencies": {

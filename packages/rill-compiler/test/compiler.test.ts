@@ -207,7 +207,8 @@ test("write refuses undeclared or multiple outputs without touching the destinat
   const path = join(options.repoRoot, "README.md");
   writeFileSync(path, "previous README");
   const valid: OutputFile = { path: "README.md", template: "readme", content: "replacement" };
-  const invalid = { ...valid, path: "docs/escape.md" } as OutputFile;
+  // 故意构造外部调用者传入的非法路径，验证运行时边界。
+  const invalid = { ...valid, path: "docs/escape.md" } as unknown as OutputFile;
   for (const outputs of [[invalid], [valid, invalid]]) {
     expect(writeOutputs(outputs, input, options)).toMatchObject([{ code: "write-undeclared" }]);
   }

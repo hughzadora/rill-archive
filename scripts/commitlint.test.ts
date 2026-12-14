@@ -27,6 +27,7 @@ function withGitRepo(run: (repo: string) => void) {
     assertOk(git(repo, ["config", "user.name", "Rill test"]));
     assertOk(git(repo, ["config", "user.email", "rill-test@example.invalid"]));
     mkdirSync(join(repo, ".git", "hooks"), { recursive: true });
+    writeFileSync(join(repo, "oxfmt.json"), readFileSync(join(ROOT, "oxfmt.json")));
     writeFileSync(join(repo, "lefthook.yml"), readFileSync(join(ROOT, "lefthook.yml")));
     writeFileSync(
       join(repo, "commitlint.config.mjs"),
@@ -86,7 +87,7 @@ test("the Git commit-msg hook accepts and rejects Conventional Commit headers", 
 test("the fixture headers have the expected commitlint result", () => {
   const valid = spawnSync(
     process.execPath,
-    ["run", "commitlint", "--edit", resolve(FIXTURES, "valid.txt")],
+    ["--bun", "run", "commitlint", "--edit", resolve(FIXTURES, "valid.txt")],
     {
       cwd: ROOT,
       encoding: "utf8",
@@ -97,7 +98,7 @@ test("the fixture headers have the expected commitlint result", () => {
 
   const invalid = spawnSync(
     process.execPath,
-    ["run", "commitlint", "--edit", resolve(FIXTURES, "invalid.txt")],
+    ["--bun", "run", "commitlint", "--edit", resolve(FIXTURES, "invalid.txt")],
     {
       cwd: ROOT,
       encoding: "utf8",

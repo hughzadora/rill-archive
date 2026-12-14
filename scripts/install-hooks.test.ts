@@ -21,7 +21,7 @@ const BUN = process.execPath;
 function temporaryRepo(name: string) {
   const repo = mkdtempSync(join(tmpdir(), `rill-hooks-${name}-`));
   expect(spawnSync("git", ["init", "--quiet"], { cwd: repo }).status).toBe(0);
-  for (const file of ["package.json", "bun.lock"]) {
+  for (const file of ["package.json", "bun.lock", "oxfmt.json"]) {
     writeFileSync(join(repo, file), readFileSync(join(ROOT, file)));
   }
   writeFileSync(join(repo, "lefthook.yml"), readFileSync(join(ROOT, "lefthook.yml")));
@@ -96,6 +96,7 @@ test("a shared hook uses the committing worktree's pinned Lefthook and config", 
         "add",
         "package.json",
         "bun.lock",
+        "oxfmt.json",
         "lefthook.yml",
         "commitlint.config.mjs",
         "scripts/install-hooks.ts",
@@ -144,7 +145,7 @@ test("a shared hook uses the committing worktree's pinned Lefthook and config", 
     rmSync(bLauncher);
     writeFileSync(
       bLauncher,
-      `#!/bin/sh\nprintf 'B binary\\n' >> binary-marker\nexec "${bExecutable}" "$@"\n`,
+      `import {appendFileSync} from "node:fs"; appendFileSync("binary-marker", "B binary\\n"); await import(${JSON.stringify(bExecutable)});`,
       { mode: 0o755 },
     );
     writeFileSync(join(worktreeB, "write-marker"), "#!/bin/sh\nsed -n '1p' \"$1\" > marker\n", {

@@ -1,3 +1,4 @@
+import { Readable } from "node:stream";
 import { spawn } from "node:child_process";
 import { lstatSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -117,59 +118,74 @@ function args(
   ];
 }
 
-function runSandbox(
+function parseStatus(text: string) {
+  let launched = false;
+  let childStatus: number | null = null;
+  for (const line of text.trimEnd().split("\n")) {
+    const event = JSON.parse(line) as Record<string, unknown>;
+    if (typeof event["child-pid"] === "number") launched = true;
+    if (typeof event["exit-code"] === "number") childStatus = event["exit-code"];
+  }
+  return { launched, childStatus };
+}
+
+async function collect(stream: Readable | null) {
+  if (!stream) throw new Error("Missing Bubblewrap pipe");
+  let text = "";
+  for await (const chunk of stream.setEncoding("utf8")) text += chunk;
+  return text;
+}
+
+async function runSandbox(
   binary: string,
   workspace: string,
   command: string[],
   extraEnv: Record<string, string> = {},
 ): Promise<SandboxResult> {
-  return new Promise((resolveResult) => {
-    let stdout = "";
-    let stderr = "";
-    let status = 1;
-    let childStatus: number | null = null;
-    let launched = false;
-    let statusBuffer = "";
-    let settled = false;
-    const resolveOnce = (value: SandboxResult) => {
-      if (!settled) {
-        settled = true;
-        resolveResult(value);
-      }
-    };
-    const child = spawn(binary, args(workspace, command, extraEnv), {
-      cwd: "/",
-      env: HOST_ENV,
-      stdio: ["ignore", "pipe", "pipe", "pipe"],
-    });
-    child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
-      stdout += chunk;
-    });
-    child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
-      stderr += chunk;
-    });
-    child.stdio[3]?.setEncoding("utf8").on("data", (chunk: string) => {
-      statusBuffer += chunk;
-      const lines = statusBuffer.split("\n");
-      statusBuffer = lines.pop() ?? "";
-      for (const line of lines) {
-        try {
-          const event = JSON.parse(line) as Record<string, unknown>;
-          if ("child-pid" in event) launched = true;
-          if (typeof event["exit-code"] === "number") childStatus = event["exit-code"];
-        } catch {
-          /* Ignore incomplete status messages. */
-        }
-      }
-    });
-    child.on("error", (error) =>
-      resolveOnce({ status: null, error, stdout, stderr, childStatus, launched }),
-    );
-    child.on("close", (code) => {
-      status = code ?? 1;
-      resolveOnce({ status, stdout, stderr, childStatus, launched });
-    });
+  const child = spawn(binary, args(workspace, command, extraEnv), {
+    cwd: "/",
+    env: HOST_ENV,
+    stdio: ["ignore", "pipe", "pipe", "pipe"],
   });
+  const exit = new Promise<number | null>((resolve, reject) => {
+    child.on("error", reject);
+    child.on("close", resolve);
+  });
+  // 子进程退出和状态管道读完没有先后保证，必须等四者都结束。
+  const events = child.stdio[3];
+  try {
+    const [status, stdout, stderr, text] = await Promise.all([
+      exit,
+      collect(child.stdout),
+      collect(child.stderr),
+      collect(events instanceof Readable ? events : null),
+    ]);
+    try {
+      return { status, stdout, stderr, ...parseStatus(text) };
+    } catch {
+      return {
+        status,
+        stdout,
+        stderr,
+        error: new Error(stderr || "Invalid Bubblewrap status"),
+        launched: false,
+        childStatus: null,
+      };
+    }
+  } catch (error) {
+    if (child.pid && child.exitCode === null && child.signalCode === null) {
+      child.kill("SIGKILL");
+      await Promise.allSettled([exit]);
+    }
+    return {
+      status: null,
+      stdout: "",
+      stderr: "",
+      error: error as Error,
+      launched: false,
+      childStatus: null,
+    };
+  }
 }
 
 function inspect(workspace: string, expected: readonly string[]) {
@@ -315,7 +331,7 @@ done < /proc/self/mountinfo
 `;
 
 function sandboxReady(result: SandboxResult, report: Report): boolean {
-  if (result.launched && result.childStatus === 0) return true;
+  if (!result.error && result.launched && result.childStatus === 0) return true;
   report.diagnostics.push(
     `sandbox probe failed: ${result.error ?? (result.stderr || `exit ${result.status}/${result.childStatus}`)}`,
   );
@@ -328,7 +344,7 @@ function record(
   workspace: string,
   result: SandboxResult,
 ) {
-  if (!result.launched || result.childStatus === null) {
+  if (result.error || !result.launched || result.childStatus === null) {
     report.diagnostics.push(
       `sandbox launch failed: ${result.error ?? (result.stderr || `exit ${result.status}`)}`,
     );

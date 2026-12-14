@@ -18,9 +18,46 @@ carried out. Operation steps live in
 | `.github/`                                | Workflows, Dependabot, collaboration files, repository metadata                     |
 | `readme.source.md` + `rill-compiler.json` | README authoring input; the generated README is never edited directly               |
 
-The target architecture separates Core, Capabilities, Host Adapters, Tooling,
-and Governance. These are design boundaries for new work, not a map of
-historical seams.
+## Linux verification and version sources
+
+The private root is not a release unit. Bun discovers `packages/*`; the only
+current package is `rill-compiler`. The plugin is a host bundle, not a JS
+workspace. Its version belongs to `plugin.json`, and the compiler's to its own
+`package.json`. The host manifest and lockfile are checked mirrors. Future
+Standard and API workspaces are separate responsibilities, not empty packages.
+
+- `.bun-version` pins Bun for bootstrap and commit-derived packaging. Root
+  `packageManager` is a checked mirror for Turbo, not a second authority.
+  Root `package.json` pins JS tools with exact devDependencies. Bun installs
+  from `bun.lock`. No Node runtime is needed.
+- `toolchain/versions.json` pins uv, managed Python, just, rumdl, Typos, Tombi,
+  Ruff and the host CLI. `packages/rill-compiler/quality/versions.json` owns
+  Semgrep and oasdiff, including the Linux archive checksum.
+- `just install` and `just check` are the local and CI entry points. See
+  [bootstrap instructions](../.github/CONTRIBUTING.md). Lefthook enforces
+  staged Oxlint and Oxfmt checks and commitlint; CI additionally runs
+  `just commits <base> <head>` on the PR range.
+- `just typecheck` runs tsrs for root sources and delegates workspace checks
+  to Turbo. `just test` runs repository, hook and sandbox suites, verifies
+  oasdiff, then runs the package graph with Semgrep and required OpenAPI
+  comparisons. Only no-emit package typechecks are cached. Tests depend on
+  typechecking and upstream tests and always run. No task is persistent and
+  there are no build outputs: both compiler CLIs and the API export ship as
+  Bun TypeScript. Use tsdown only for compiled distribution packages.
+- Repository gates include Oxlint, Oxfmt, dependency-cruiser, Knip, rumdl,
+  Typos, Tombi (including hidden TOML), and uv-managed Ruff when Python
+  files exist. Knip cannot infer the three binaries invoked only by just;
+  the root exclusions name those dependencies, not source files.
+- `just semgrep` checks first-party sources including tests with the shipped
+  rules, then runs the full public `p/default` pack with metrics disabled.
+  Three Pro-only module matchers cannot run on the community engine; their
+  exact IDs are listed in the recipe. Recheck them on scanner or ruleset
+  upgrades and remove exclusions as soon as the community engine can run
+  them. The package suite verifies all eight
+  bundled rules with positive and negative examples. Neither scan is cached.
+- `just check` also enforces README drift, release mirrors and strict host
+  validation for the marketplace and plugin. CodeQL remains an independent
+  required check.
 
 ## Work intake and scope
 
@@ -47,11 +84,11 @@ govern them:
   per worktree; concurrent tasks get their own worktrees.
 - Merge after the issue's required checks pass, then clean up the worktree and
   the branch immediately, with `just tidy` for the sweep.
-- `just tidy` is deliberately conservative: it removes worktrees whose branch
-  is fully merged into `origin/test` and deletes those branches, prunes stale
-  worktree administrative files, and reports, but never touches, anything with
-  uncommitted changes or an unmerged branch. `main`, `test`, and the current
-  worktree are always protected. Nothing is force-deleted.
+- `just tidy` checks `git merge-base --is-ancestor <branch> <base>`
+  (default `origin/test`), not ancestry against the current `HEAD`.
+  It keeps dirty, detached, unmerged and protected worktrees, the audited
+  root and the invoking checkout. It removes clean merged worktrees and uses
+  `git branch -D` only after rechecking ancestry and worktree occupancy.
 - A clean `git worktree list` and `git branch` are part of completing a phase,
   not housekeeping to defer.
 - Start the next issue from the fresh `test` tip.

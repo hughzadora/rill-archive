@@ -23,13 +23,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check out the exact pull request head
+      - name: Check out the integration candidate and commit range
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 1
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Install Bubblewrap
         run: sudo apt-get update && sudo apt-get install --yes bubblewrap
+
+      - name: Read bootstrap versions
+        id: pins
+        run: |
+          set -euo pipefail
+          jq -er '. as $pins | ("uv", "just") as $tool |
+            $pins[$tool] | if test("^[0-9]+[.][0-9]+[.][0-9]+$") then
+              "\($tool)=\(.)" else error("invalid bootstrap pin") end' toolchain/versions.json >> "$GITHUB_OUTPUT"
 
       - name: Install pinned Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -39,83 +48,24 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10
         with:
-          version: "0.13.13"
+          version: ${{ steps.pins.outputs.uv }}
           enable-cache: false
           cache-suffix: ci
 
       - name: Install just
         uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
         with:
-          tool: just@1.40.0
+          tool: just@${{ steps.pins.outputs.just }}
 
-      - name: Install dependencies from the lockfile
-        run: bun install --frozen-lockfile
+      - name: Install frozen workspace and managed Python
+        run: just install
 
-      - name: Install pinned non-JS tools
-        run: |
-          set -euo pipefail
-          uv tool install "semgrep==$(bun toolchain/version.ts semgrep)"
-          uv tool install "rumdl==$(bun toolchain/version.ts rumdl)"
-          uv tool update-shell
-
-      - name: Install the pinned OpenAPI comparator
-        run: |
-          set -euo pipefail
-          version="$(bun toolchain/version.ts oasdiff)"
-          checksum="$(bun toolchain/version.ts oasdiff-linux-amd64-sha256)"
-          asset="oasdiff_${version}_linux_amd64.tar.gz"
-          archive="$(mktemp -d)"
-          bin="$(mktemp -d)"
-          curl --fail --silent --show-error --location \
-            "https://github.com/oasdiff/oasdiff/releases/download/v${version}/${asset}" \
-            --output "${archive}/${asset}"
-          (
-            cd "$archive"
-            printf '%s  %s\n' "$checksum" "$asset" | sha256sum --check --strict
-          )
-          tar --extract --gzip --file "${archive}/${asset}" --directory "$bin" oasdiff
-          "$bin/oasdiff" --version
-          printf '%s\n' "$bin" >> "$GITHUB_PATH"
-
-      - name: Repository checks and tests
+      - name: Lint pull request commits
+        if: github.event_name == 'pull_request'
         env:
-          RILL_REQUIRE_OASDIFF: "1"
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: just commits "$BASE" "$HEAD_SHA"
+
+      - name: Linux gates including full public and custom Semgrep scans
         run: just check
-
-      - name: Validate the plugin bundle the way a host does
-        env:
-          CLAUDE_CODE_VERSION: "2.1.337"
-        run: bun x --bun "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" plugin validate . --strict
-
-  semgrep-security-scan:
-    name: semgrep (${{ github.event_name }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    if: github.actor != 'dependabot[bot]'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10
-        with:
-          version: "0.13.13"
-          enable-cache: false
-
-      - name: Choose the Semgrep baseline
-        id: baseline
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          set -eu
-          SHA="${PR_BASE_SHA:-${GITHUB_SHA}}"
-          if [ -z "${SHA}" ] || ! git cat-file -e "${SHA}^{commit}" 2>/dev/null; then
-            SHA="${GITHUB_SHA}"
-          fi
-          echo "commit=${SHA}" >> "${GITHUB_OUTPUT}"
-
-      - name: Scan the change with the public ruleset
-        env:
-          SEMGREP_BASELINE_COMMIT: ${{ steps.baseline.outputs.commit }}
-        run: uvx --from "semgrep==$(jq -r '.semgrep' packages/rill-compiler/quality/versions.json)" semgrep scan --config auto --error --disable-version-check

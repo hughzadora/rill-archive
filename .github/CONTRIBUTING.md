@@ -17,29 +17,34 @@ the record.
 
 ## Set up a working checkout
 
-Rill needs Bun, just, uv, and Bubblewrap. CI pins the versions and is the
-authoritative source for them; match the pins locally or accept the newest
-release.
-
-| Tool       | Version source                                 | Role                                  |
-| ---------- | ---------------------------------------------- | ------------------------------------- |
-| Bun        | `.bun-version`                                 | Runtime, package manager, test runner |
-| just       | `.github/workflows/ci.yml`                     | The only task entry point             |
-| uv         | `.github/workflows/ci.yml`                     | Runs the pinned `rumdl` and `semgrep` |
-| Bubblewrap | distribution package                           | Eval runner sandbox                   |
-| oasdiff    | `packages/rill-compiler/quality/versions.json` | OpenAPI contract tests                |
-
-Install the locked JavaScript dependencies first:
+Full verification targets Linux x86-64 with Git, Bash, jq, curl, tar,
+unzip, sha256sum and Bubblewrap (`/usr/bin/bwrap` with working user namespaces).
+Install the exact bootstrap versions, not whatever happens to be on PATH.
+For example, with Python and pip available for bootstrap only:
 
 ```sh
-bun install --frozen-lockfile
+set -euo pipefail
+tools=$(mktemp -d)
+python3 -m venv "$tools/venv"
+. "$tools/venv/bin/activate"
+python -m pip install "uv==$(jq -r .uv toolchain/versions.json)"
+uv pip install "rust-just==$(jq -r .just toolchain/versions.json)"
+bun_version=$(<.bun-version)
+mkdir "$tools/download" "$tools/extracted"
+base="https://github.com/oven-sh/bun/releases/download/bun-v${bun_version}"
+curl -fsSL "$base/bun-linux-x64.zip" -o "$tools/download/bun-linux-x64.zip"
+curl -fsSL "$base/SHASUMS256.txt" | grep -E '  bun-linux-x64[.]zip$' |
+  (cd "$tools/download" && sha256sum -c -)
+unzip "$tools/download/bun-linux-x64.zip" -d "$tools/extracted"
+export PATH="$tools/extracted/bun-linux-x64:$PATH"
+just install
+just check
 ```
 
-`just check` runs the pinned Markdown and Semgrep tools through `uvx`, so `uv`
-must be on `PATH` even before you install anything with it. The OpenAPI
-contract tests use `oasdiff` when it is available; CI enforces it by setting
-`RILL_REQUIRE_OASDIFF=1`, and the exact download and SHA-256 verification
-commands are in `.github/workflows/ci.yml`.
+`just install` checks Bun, uv and just, performs a frozen Bun install
+(including the guarded Lefthook installer) and installs managed Python.
+`just check` resolves exact tools through uv on demand. See the
+[handbook](../docs/agent-development.md) for version sources and task boundaries.
 
 ## Branch and worktree lifecycle
 
@@ -79,22 +84,12 @@ How: how it was implemented and verified.
 
 ## Run the repository checks
 
-`just check` is the umbrella gate. It runs `oxlint`, `oxfmt --check`,
-`tsc --noEmit`, dependency-cruiser, Knip, `rumdl check .`, the README drift
-check, the release version check, `bun test`, and a Semgrep scan. Run it before
-every pull request, together with the host validation that CI performs:
-
-```sh
-just check
-claude plugin validate . --strict
-claude plugin validate plugins/rill --strict
-```
-
-`bun test` is part of `just check`; run it alone while iterating. The eval
-runner tests need Bubblewrap. Model-backed eval runs are separate from the
-gates and are documented in `evals/README.md`. A failing gate blocks the
-change; classify any other finding with the defect discipline in
-[AGENTS.md](../AGENTS.md).
+Run `just check` before every pull request. It includes both strict host
+validations, sandbox tests, all workspace tests, full public and custom
+Semgrep scans and release guards. CI runs the same command; it also checks
+PR messages with `just commits <base-sha> <head-sha>`. Use `just test` for
+the test tier alone. Model-backed evals are separate and documented in
+[evals/README.md](../evals/README.md). A failing gate blocks the change.
 
 ## Edit the README
 
@@ -137,6 +132,7 @@ just tidy                    # sweep everything at once
 default `origin/test`) and deletes those branches, and prunes stale worktree
 administrative files. It never touches work with uncommitted changes, a branch
 that is not merged, `main`, `test`, or the checkout the command itself runs in,
-and it reports what it left in place. Nothing is force-deleted.
+and it reports what it left in place. It uses `git branch -D` only after
+checking ancestry against the base and confirming no worktree uses the branch.
 
 Begin the next issue from the fresh `test` tip, not from a stale branch.

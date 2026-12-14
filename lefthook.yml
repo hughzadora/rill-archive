@@ -1,15 +1,15 @@
-lefthook: ./node_modules/.bin/lefthook
+lefthook: bun ./node_modules/.bin/lefthook
 pre-commit:
   parallel: true
   commands:
     lint:
       glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
       exclude: "plugins/rill/skills/brainstorming/scripts/**"
-      run: bun run oxlint {staged_files}
+      run: bun --bun run oxlint {staged_files}
     format:
       glob: "*.{js,mjs,cjs,ts,tsx,json,jsonc,yml,yaml,md}"
-      run: bun run oxfmt --check {staged_files}
+      run: bun --bun run oxfmt --check -c oxfmt.json {staged_files}
 commit-msg:
   commands:
     commitlint:
-      run: bun run commitlint --edit {1}
+      run: bun --bun run commitlint --edit "{1}"

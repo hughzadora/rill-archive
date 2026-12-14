@@ -9,8 +9,17 @@ const ROOT = process.cwd();
 function cruise(root: string, source: string, include: string) {
   const config = join(ROOT, ".dependency-cruiser.cjs");
   return spawnSync(
-    join(ROOT, "node_modules/.bin/depcruise"),
-    ["--config", config, "--validate", config, "--include-only", include, source],
+    process.execPath,
+    [
+      join(ROOT, "node_modules/.bin/depcruise"),
+      "--config",
+      config,
+      "--validate",
+      config,
+      "--include-only",
+      include,
+      source,
+    ],
     { cwd: root, encoding: "utf8" },
   );
 }
