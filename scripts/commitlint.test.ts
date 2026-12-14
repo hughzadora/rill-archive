@@ -34,11 +34,6 @@ function withGitRepo(run: (repo: string) => void) {
       readFileSync(join(ROOT, "commitlint.config.mjs")),
     );
     writeFileSync(join(repo, "package.json"), readFileSync(join(ROOT, "package.json")));
-    mkdirSync(join(repo, "scripts"), { recursive: true });
-    writeFileSync(
-      join(repo, "scripts", "install-hooks.ts"),
-      readFileSync(join(ROOT, "scripts/install-hooks.ts")),
-    );
     symlinkSync(join(ROOT, "node_modules"), join(repo, "node_modules"), "dir");
     // Keep all generated Git hooks inside this disposable repository.
     assertOk(git(repo, ["config", "core.hooksPath", join(repo, ".git", "hooks")]));

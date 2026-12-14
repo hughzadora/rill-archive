@@ -7,7 +7,7 @@
     "apps/*"
   ],
   "scripts": {
-    "hooks:install": "bun scripts/install-hooks.ts",
+    "hooks:install": "lefthook install",
     "prepare": "bun run hooks:install",
     "sync:metadata": "bun scripts/metadata.ts sync",
     "check:metadata": "bun scripts/metadata.ts check",
