@@ -10,6 +10,10 @@ if [[ -n $(git status --porcelain) ]]; then
   printf 'Commit changes before the PR prerun.\n' >&2
   exit 1
 fi
+if [[ $head == "$base" ]]; then
+  printf 'The prerun simulates a pull request; run it on a branch ahead of origin/test.\n' >&2
+  exit 1
+fi
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 git clone -q --no-hardlinks . "$temp/repo"
