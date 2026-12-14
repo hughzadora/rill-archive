@@ -134,15 +134,20 @@ Clean up immediately, before starting the next issue:
 
 ```sh
 git worktree remove <path>   # the merged task's worktree
-git branch -d <branch>       # the merged branch
-just tidy                    # sweep everything at once
+just tidy                    # sweep every landed branch and worktree
 ```
 
-`just tidy` removes worktrees whose branch is fully merged into the base (by
+A pull request lands as a squash commit, so its branch is never an ancestor of
+`test` and `git branch -d` refuses it. Let `just tidy` decide instead.
+
+`just tidy` removes worktrees whose branch is landed in the base (by
 default `origin/test`) and deletes those branches, and prunes stale worktree
-administrative files. It never touches work with uncommitted changes, a branch
-that is not merged, `main`, `test`, or the checkout the command itself runs in,
-and it reports what it left in place. It uses `git branch -D` only after
-checking ancestry against the base and confirming no worktree uses the branch.
+administrative files. A branch is landed when it is an ancestor of the base or
+when `git cherry <base> <branch>` reports no patch the base lacks, so a squash
+merge counts and a branch with any unmerged commit is kept. It never touches
+work with uncommitted changes, a branch that is not landed, `main`, `test`, or
+the checkout the command itself runs in, and it reports what it left in place.
+It uses `git branch -D` only after
+checking that landing and confirming no worktree uses the branch.
 
 Begin the next issue from the fresh `test` tip, not from a stale branch.
