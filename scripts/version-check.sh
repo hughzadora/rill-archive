@@ -40,4 +40,13 @@ if [[ ! $development =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$ ]]; then
   printf 'Expected a development version for the tagged commit, got %s\n' "$development" >&2
   exit 1
 fi
+# A stable tag must name the release number the manifest declares.
+git clone -q --no-hardlinks . "$temp/other"
+git -C "$temp/other" checkout -q -B main "$commit"
+git -C "$temp/other" update-ref refs/remotes/origin/main "$commit"
+git -C "$temp/other" tag v1.2.3 "$commit"
+if (cd "$temp/other" && GITHUB_REF=refs/tags/v1.2.3 GITHUB_EVENT_NAME=push bash scripts/version.sh "$commit") >/dev/null 2>&1; then
+  printf 'Expected the tag event to refuse v1.2.3, the manifest declares %s\n' "$base" >&2
+  exit 1
+fi
 printf 'Version authority verified: %s\n' "$version"
