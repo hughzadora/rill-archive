@@ -14,6 +14,21 @@ if [[ $head == "$base" ]]; then
   printf 'The prerun simulates a pull request; run it on a branch ahead of origin/test.\n' >&2
   exit 1
 fi
+
+# The verification job runs in a container that inherits this host's PATH, so
+# the pinned tools have to be the ones on it. Check them here to fail with the
+# reason in one line instead of inside the job.
+require_tool() {
+  local tool=$1 expected=$2 reported
+  reported=$("$tool" --version 2>/dev/null | head -1) || true
+  if [[ $reported != *"$expected"* ]]; then
+    printf 'The prerun needs %s %s on PATH; found %s.\n' "$tool" "$expected" "${reported:-none}" >&2
+    exit 1
+  fi
+}
+require_tool bun "$(<.bun-version)"
+require_tool just "$(bun toolchain/version.ts just)"
+require_tool uv "$(bun toolchain/version.ts uv)"
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 git clone -q --no-hardlinks . "$temp/repo"
