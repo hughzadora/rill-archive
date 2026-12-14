@@ -10,7 +10,19 @@
       {
         "max": 10
       }
-    ]
+    ],
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "regex": "(^|/)package\\.json([?#]|$)",
+            "message": "Use APP_SCHEMA instead of importing a manifest."
+          }
+        ]
+      }
+    ],
+    "typescript/no-require-imports": "error"
   },
   "ignorePatterns": ["node_modules", ".git", "plugins/rill/skills/brainstorming/scripts"]
 }

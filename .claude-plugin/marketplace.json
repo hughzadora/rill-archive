@@ -1,12 +1,15 @@
 {
   "name": "rill",
-  "owner": { "name": "hughzadora" },
+  "owner": {
+    "name": "hughzadora"
+  },
   "description": "The complete Rill skill bundle.",
   "plugins": [
     {
       "name": "rill",
       "source": "./plugins/rill",
-      "description": "An agent engineering workflow shaped by Owner preferences, using upstream pstack and local-first verification."
+      "description": "An agent engineering workflow shaped by Owner preferences, using upstream pstack and local-first verification.",
+      "category": "development"
     }
   ]
 }

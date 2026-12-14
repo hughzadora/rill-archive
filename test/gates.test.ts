@@ -81,3 +81,17 @@ test("Knip reports an unused source file with the repository config", () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("Oxlint rejects direct root and nested manifest access", () => {
+  for (const source of [
+    'import "../package.json";',
+    'export * from "../../packages/unit/package.json";',
+    'await import("./nested/package.json");',
+    'require("./package.json");',
+  ]) {
+    const result = runOxlint(source);
+    expect(result.status).toBe(1);
+    expect(result.stdout + result.stderr).toMatch(/no-(restricted|require)-imports/);
+  }
+  expect(runOxlint('import "./data.json";').status).toBe(0);
+});

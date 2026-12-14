@@ -16,7 +16,7 @@ toolchain:
     just --version | grep -Fx "just $(bun toolchain/version.ts just)"
     uv --version | cut -d ' ' -f1,2 | grep -Fx "uv $(bun toolchain/version.ts uv)"
 
-pins:
+pins: build
     bun toolchain/check-pins.ts
 
 hooks-install:
@@ -26,7 +26,7 @@ hooks-install:
 commits base head:
     bun --bun run commitlint --from "$1" --to "$2" --verbose
 
-check: toolchain pins build lint format-check typecheck architecture deadcode markdown spelling toml python readme-check release-versions test semgrep plugin-validate
+check: toolchain build pins metadata-check lint format-check typecheck architecture deadcode markdown spelling toml python readme-check release-versions test semgrep plugin-validate
 
 [positional-arguments]
 standard-pack destination: build
@@ -42,7 +42,7 @@ readme-check:
 eval input:
     bun evals/runner/run.ts "$1"
 
-test:
+test: build
     #!/usr/bin/env bash
     set -euo pipefail
     bun test ./test ./scripts ./evals
@@ -71,7 +71,13 @@ format:
 build:
     bun --bun run turbo run build
 
-typecheck:
+metadata-sync: build
+    bun run sync:metadata
+
+metadata-check: build
+    bun run check:metadata
+
+typecheck: build
     bun --bun run tsrs --noEmit
     bun --bun run turbo run typecheck
 

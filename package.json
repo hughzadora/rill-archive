@@ -1,12 +1,18 @@
 {
   "name": "rill",
   "private": true,
+  "description": "An agent engineering workflow shaped by Owner preferences, using upstream pstack and local-first verification.",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
     "hooks:install": "bun scripts/install-hooks.ts",
-    "prepare": "bun run hooks:install"
+    "prepare": "bun run hooks:install",
+    "sync:metadata": "bun scripts/metadata.ts sync",
+    "check:metadata": "bun scripts/metadata.ts check"
+  },
+  "dependencies": {
+    "@rill/standard": "workspace:*"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
@@ -23,5 +29,29 @@
     "turbo": "2.11.14",
     "typescript": "5.9.3"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.4.5",
+  "appMeta": {
+    "displayName": "Rill",
+    "appCode": "rill",
+    "features": {
+      "web": false,
+      "api": {
+        "prefix": "/api"
+      },
+      "storage": false,
+      "pagination": false,
+      "cli": {
+        "binaries": [
+          "rill-compiler",
+          "rill-quality"
+        ]
+      },
+      "claudePlugin": {
+        "marketplace": "rill",
+        "category": "development"
+      },
+      "compiler": true,
+      "standard": true
+    }
+  }
 }

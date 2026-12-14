@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
-import { devDependencies } from "../package.json";
+import { execFileSync } from "node:child_process";
+import { ToolchainSchema } from "@rill/standard";
+import { readProject } from "../src/manifest";
 import versions from "./versions.json";
+
+const { runtime, packages } = readProject(process.cwd()).toolPins();
 
 function requireExact(name: string, version: string) {
   if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version)) {
@@ -8,7 +12,7 @@ function requireExact(name: string, version: string) {
   }
 }
 
-for (const [name, version] of Object.entries(devDependencies)) {
+for (const [name, version] of packages) {
   requireExact(name, version);
   const installed = JSON.parse(readFileSync(`node_modules/${name}/package.json`, "utf8"));
   if (installed.version !== version)
@@ -23,3 +27,27 @@ for (const [name, version] of Object.entries(versions)) {
 }
 requireExact("semgrep", quality.semgrep);
 requireExact("oasdiff", quality.oasdiff);
+
+const pythonSource =
+  execFileSync("git", [
+    "ls-files",
+    "-z",
+    "--cached",
+    "--others",
+    "--exclude-standard",
+    "--",
+    "*.py",
+    "*.pyi",
+    "*.pyw",
+    "*.ipynb",
+  ]).length > 0;
+ToolchainSchema.parse({
+  tools: [
+    ...packages.map(([name]) => (name === "@commitlint/cli" ? "commitlint" : name)),
+    ...Object.keys(versions),
+    ...Object.keys(quality),
+    runtime,
+  ],
+  compiledDistribution: true,
+  pythonSource,
+});
