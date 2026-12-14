@@ -1,0 +1,25 @@
+{
+  "rill-no-swallowed-error": [
+    "try { run(); } catch (error) { /* ignored */ }",
+    "try { run(); } catch (error) { throw error; }"
+  ],
+  "rill-no-fake-success": [
+    "function validateInput(x) { return true; }",
+    "function validateInput(x) { return x.length > 0; }"
+  ],
+  "rill-no-fake-success-expression": [
+    "const fn = function checkInput(x) { return true; };",
+    "const fn = function checkInput(x) { return x.length > 0; };"
+  ],
+  "rill-no-test-weakening": ["test.skip('contract', run);", "test('contract', run);"],
+  "rill-no-type-bypass": ["const value = input as any;", "const value: unknown = input;"],
+  "rill-no-inline-suppression": ["// @ts-ignore\nrun();", "// Check the input first\nrun();"],
+  "rill-no-project-path-in-reusable-code": [
+    "const root = '/home/example/project';",
+    "const root = process.cwd();"
+  ],
+  "rill-no-floating-promise": [
+    "work.then(done);",
+    "async function handle() { await work.then(done); }"
+  ]
+}

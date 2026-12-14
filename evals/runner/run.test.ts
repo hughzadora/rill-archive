@@ -137,3 +137,18 @@ test("missing bubblewrap fails before a fixture can run", async () => {
   expect(value.diagnostics.join(" ")).toContain("sandbox probe failed");
   expect(value.diagnostics.join(" ")).not.toContain(SECRET);
 });
+
+test("invalid or incomplete status cannot authorize a fixture after a successful event", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "rill-bwrap-events-"));
+  const binary = join(directory, "bwrap");
+  try {
+    for (const status of ['{"child-pid":1}', '{"child-pid":1}\n{"exit-code":0}\nmalformed']) {
+      writeFileSync(binary, `#!/bin/sh\nprintf '%s\\n' '${status}' >&3\nexit 0\n`, { mode: 0o700 });
+      const result = await evaluate({ fixture: "success" }, binary);
+      expect(result.exitCode).toBe(1);
+      expect(JSON.parse(result.output).diagnostics.join(" ")).toContain("sandbox probe failed");
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

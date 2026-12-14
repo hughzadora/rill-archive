@@ -1,13 +1,31 @@
 set dotenv-load := false
+set shell := ["bash", "-euo", "pipefail", "-c"]
+export TURBO_TELEMETRY_DISABLED := "1"
+export SEMGREP_SEND_METRICS := "off"
+export UV_PYTHON := `bun toolchain/version.ts python`
+export UV_MANAGED_PYTHON := "1"
 
-# Bun owns JavaScript dependencies; just is the only task entry point.
-install:
+install: toolchain
     bun install --frozen-lockfile
+    uv python install "$UV_PYTHON"
+
+toolchain:
+    test "$(uname -sm)" = 'Linux x86_64'
+    bun -e 'if (require("./package.json").packageManager !== `bun@${Bun.version}`) throw Error(`Unexpected Bun ${Bun.version}`)'
+    just --version | grep -Fx "just $(bun toolchain/version.ts just)"
+    uv --version | cut -d ' ' -f1,2 | grep -Fx "uv $(bun toolchain/version.ts uv)"
+
+pins:
+    bun toolchain/check-pins.ts
 
 hooks-install:
     bun run hooks:install
 
-check: lint format-check typecheck architecture deadcode markdown readme-check release-versions test semgrep
+[positional-arguments]
+commits base head:
+    bun --bun run commitlint --from "$1" --to "$2" --verbose
+
+check: toolchain pins lint format-check typecheck architecture deadcode markdown spelling toml python readme-check release-versions test semgrep plugin-validate
 
 readme-build:
     bun packages/rill-compiler/bin/rill-compiler.ts build --config rill-compiler.json
@@ -15,26 +33,45 @@ readme-build:
 readme-check:
     bun packages/rill-compiler/bin/rill-compiler.ts check --config rill-compiler.json
 
+[positional-arguments]
+eval input:
+    bun evals/runner/run.ts "$1"
+
 test:
-    bun test
+    #!/usr/bin/env bash
+    set -euo pipefail
+    bun test ./test ./scripts ./evals
+    temp="$(mktemp -d)"
+    trap 'rm -rf "$temp"' EXIT
+    mkdir "$temp/download" "$temp/bin"
+    version="$(bun toolchain/version.ts oasdiff)"
+    checksum="$(bun toolchain/version.ts oasdiff-linux-amd64-sha256)"
+    asset="oasdiff_${version}_linux_amd64.tar.gz"
+    curl --fail --silent --show-error --location "https://github.com/oasdiff/oasdiff/releases/download/v${version}/${asset}" --output "$temp/download/$asset"
+    printf '%s  %s\n' "$checksum" "$temp/download/$asset" | sha256sum --check --strict
+    tar -xzf "$temp/download/$asset" -C "$temp/bin" oasdiff
+    export PATH="$temp/bin:$PATH" RILL_REQUIRE_OASDIFF=1
+    oasdiff --version
+    uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun --bun run turbo run test
 
 lint:
-    bun run oxlint -c .oxlintrc.json .
+    bun --bun run oxlint -c .oxlintrc.json .
 
 format-check:
-    bun run oxfmt --check -c oxfmt.json .
+    bun --bun run oxfmt --check -c oxfmt.json .
 
 format:
-    bun run oxfmt .
+    bun --bun run oxfmt .
 
 typecheck:
-    bun run tsc --noEmit
+    bun --bun run tsrs --noEmit
+    bun --bun run turbo run typecheck
 
 architecture:
-    bun run depcruise --validate .dependency-cruiser.cjs .
+    bun --bun run depcruise --validate .dependency-cruiser.cjs .
 
 deadcode:
-    bun run knip
+    bun --bun run knip
 
 release-versions:
     bun scripts/check-release-versions.ts
@@ -51,7 +88,31 @@ tidy:
     bun scripts/tidy-repository.ts
 
 markdown:
-    uvx --from "rumdl==$(bun toolchain/version.ts rumdl)" rumdl check .
+    uv tool run --from "rumdl==$(bun toolchain/version.ts rumdl)" rumdl check .
 
-semgrep:
-    uvx --from "semgrep==$(bun toolchain/version.ts semgrep)" semgrep scan --config auto --error --jobs 1 .
+spelling:
+    uv tool run --from "typos==$(bun toolchain/version.ts typos)" typos --hidden --exclude .git --exclude node_modules .
+
+toml:
+    git ls-files -z --cached --others --exclude-standard -- '*.toml' | xargs -0 uv tool run --from "tombi==$(bun toolchain/version.ts tombi)" tombi lint --offline --
+
+python:
+    git ls-files -z --cached --others --exclude-standard -- '*.py' '*.pyi' '*.pyw' '*.ipynb' | xargs -0 -r uv tool run --from "ruff==$(bun toolchain/version.ts ruff)" ruff check --
+
+semgrep: semgrep-custom semgrep-public
+
+semgrep-custom:
+    uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun packages/rill-compiler/bin/rill-quality.ts rules --root . --exclude plugins/rill/skills/brainstorming
+
+# 这三个 Pro 规则在 CE 上只返回内部错误，不能执行；保留全部社区规则。
+semgrep-public:
+    uv tool run --from "semgrep==$(bun toolchain/version.ts semgrep)" semgrep scan \
+      --config p/default --metrics=off --disable-version-check --error --strict --jobs 1 \
+      --exclude-rule javascript.crypto-js.cryptojs-weak-algorithm.cryptojs-weak-algorithm \
+      --exclude-rule javascript.express.web.cors-default-config-express.cors-default-config-express \
+      --exclude-rule javascript.koa.web.cors-default-config-koa.cors-default-config-koa \
+      --json . | jq -e 'if .results == [] and .errors == [] and .skipped_rules == [] and (.paths.scanned | type == "array" and length > 0) then (.paths.scanned | length) else error({results,errors,skipped_rules}|tostring) end'
+
+plugin-validate:
+    bun x --bun "@anthropic-ai/claude-code@$(bun toolchain/version.ts claude-code)" plugin validate . --strict
+    bun x --bun "@anthropic-ai/claude-code@$(bun toolchain/version.ts claude-code)" plugin validate plugins/rill --strict

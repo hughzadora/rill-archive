@@ -23,8 +23,8 @@ it. It has no server, account system, or telemetry, and it adds no network
 calls of its own.
 
 The eval runner executes fixtures in a local [bubblewrap][bubblewrap] sandbox
-with the ambient environment removed. It is not part of `just check`, and
-model-backed runs use credentials the operator supplies.
+with the ambient environment removed. Deterministic fixtures run in `just check`.
+Model-backed runs are separate and use credentials the operator supplies.
 
 ## Network activity
 
@@ -35,8 +35,9 @@ observe come from the surrounding tooling:
 - `claude plugin marketplace` and `claude plugin install` contact GitHub.
 - The generated README embeds Shields.io badge images, which GitHub loads
   when it renders the repository page.
-- `just check` fetches the pinned `rumdl` and `semgrep` packages through `uv`
-  the first time they run.
+- `just check` obtains pinned tools through uv and Bun, downloads the
+  checksum-verified oasdiff archive and fetches the public Semgrep rules.
+  The source scans run locally with Semgrep metrics disabled.
 
 ## Scope
 

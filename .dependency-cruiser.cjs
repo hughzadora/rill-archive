@@ -9,8 +9,8 @@ module.exports = {
     {
       name: "no-production-imports-from-tests-or-scripts",
       severity: "error",
-      from: { path: "^src/" },
-      to: { path: "^(test|scripts)/" },
+      from: { path: "^(|packages/[^/]+/)(src|bin)/" },
+      to: { path: "^(|packages/[^/]+/)(test|scripts)/" },
     },
     {
       name: "no-private-compiler-package-imports",

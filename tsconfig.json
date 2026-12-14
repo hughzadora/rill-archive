@@ -12,7 +12,7 @@
     "src/**/*.ts",
     "test/**/*.ts",
     "scripts/**/*.ts",
-    "packages/rill-compiler/bin/**/*.ts",
-    "packages/rill-compiler/src/**/*.ts"
+    "toolchain/**/*.ts",
+    "evals/**/*.ts"
   ]
 }

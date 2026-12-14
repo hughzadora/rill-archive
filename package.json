@@ -2,21 +2,10 @@
   "name": "rill",
   "private": true,
   "workspaces": [
-    "packages/rill-compiler"
+    "packages/*"
   ],
   "scripts": {
-    "check": "just check",
-    "eval": "bun evals/runner/run.ts",
-    "test": "bun test",
-    "just": "just",
-    "commitlint": "commitlint",
-    "lefthook": "lefthook",
     "hooks:install": "bun scripts/install-hooks.ts",
-    "oxlint": "oxlint",
-    "oxfmt": "oxfmt",
-    "depcruise": "depcruise",
-    "knip": "knip",
-    "tsc": "tsc",
     "prepare": "bun run hooks:install"
   },
   "devDependencies": {
@@ -29,6 +18,9 @@
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "release-please": "17.12.0",
+    "tsrs": "7.1.0-rc.4",
+    "turbo": "2.11.14",
     "typescript": "5.9.3"
-  }
+  },
+  "packageManager": "bun@1.4.5"
 }

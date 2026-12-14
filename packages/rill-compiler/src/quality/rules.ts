@@ -1,7 +1,7 @@
 /**
  * Deterministic anti-bypass checks with local Semgrep.
  *
- * Shared by the repository's own gate (`scripts/rules.ts`) and the packaged
+ * Shared by the repository's own gate (`just semgrep`) and the packaged
  * `rill-quality` bin. Nothing here assumes a repository layout: the caller
  * passes the root to scan, the config to use, and the scanner command.
  *
@@ -321,6 +321,7 @@ function scannerArguments(targets: string[], report: string, options: ScanOption
     "--quiet",
     "--error",
     "--disable-version-check",
+    "--disable-nosem",
     ...(options.exclude ?? []).flatMap((path) => ["--exclude", path]),
     ...targets,
   ];
@@ -383,7 +384,7 @@ export function scan(targets: string[], options: ScanOptions = {}): ScanOutcome 
   }
 }
 
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
+const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
 
 /**
  * The largest scanner stderr captured before the process is reported as failed.

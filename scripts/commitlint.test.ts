@@ -86,7 +86,7 @@ test("the Git commit-msg hook accepts and rejects Conventional Commit headers", 
 test("the fixture headers have the expected commitlint result", () => {
   const valid = spawnSync(
     process.execPath,
-    ["run", "commitlint", "--edit", resolve(FIXTURES, "valid.txt")],
+    ["--bun", "run", "commitlint", "--edit", resolve(FIXTURES, "valid.txt")],
     {
       cwd: ROOT,
       encoding: "utf8",
@@ -97,7 +97,7 @@ test("the fixture headers have the expected commitlint result", () => {
 
   const invalid = spawnSync(
     process.execPath,
-    ["run", "commitlint", "--edit", resolve(FIXTURES, "invalid.txt")],
+    ["--bun", "run", "commitlint", "--edit", resolve(FIXTURES, "invalid.txt")],
     {
       cwd: ROOT,
       encoding: "utf8",

@@ -100,16 +100,14 @@ Download versioned compiler tarballs and their checksums from
 
 ## Development
 
-From a checkout, install the locked dependencies with the Bun version in
-[.bun-version](.bun-version), then run the repository gates. Tool pins live in
-[toolchain/versions.json][versions] and the
-[compiler's tool manifest][quality-versions]; the [CI workflow][ci] shows how
-to install the pinned OpenAPI comparator.
+Full validation runs on Linux. Bootstrap Bun from `packageManager` in
+[package.json](package.json) and uv and just from [toolchain/versions.json][versions].
+The [CI workflow][ci] uses the same tasks and the [compiler's tool manifest][quality-versions]
+for Semgrep and the checksum-verified OpenAPI comparator.
 
 ```sh
-bun install --frozen-lockfile
+just install
 just check
-claude plugin validate . --strict
 ```
 
 The full contributor workflow — setup, branch and worktree lifecycle, pull

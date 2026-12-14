@@ -144,7 +144,7 @@ test("a shared hook uses the committing worktree's pinned Lefthook and config", 
     rmSync(bLauncher);
     writeFileSync(
       bLauncher,
-      `#!/bin/sh\nprintf 'B binary\\n' >> binary-marker\nexec "${bExecutable}" "$@"\n`,
+      `import {appendFileSync} from "node:fs"; appendFileSync("binary-marker", "B binary\\n"); await import(${JSON.stringify(bExecutable)});`,
       { mode: 0o755 },
     );
     writeFileSync(join(worktreeB, "write-marker"), "#!/bin/sh\nsed -n '1p' \"$1\" > marker\n", {

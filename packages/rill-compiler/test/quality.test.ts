@@ -3,6 +3,7 @@
  *
  * Covers bundled assets, invalid configs, scanner result validation, and CLI exit codes.
  */
+import fixtures from "../fixtures/rules.json";
 import { describe, expect, test } from "bun:test";
 import {
   chmodSync,
@@ -89,6 +90,33 @@ describe("bundled assets", () => {
   test("the empty oasdiff config ships beside the runner", () => {
     expect(existsSync(join(PACKAGE_ROOT, "quality", "oasdiff-empty.yaml"))).toBe(true);
   });
+});
+
+test("pinned Semgrep detects only the positive case for every bundled rule", () => {
+  const root = tempDir();
+  try {
+    expect(Object.keys(fixtures).sort()).toEqual([...RULES].sort());
+    const targets = Object.entries(fixtures).flatMap(([rule, cases]) => {
+      expect(cases).toHaveLength(2);
+      return cases.map((source, index) => {
+        const file = `${rule}-${index}.ts`;
+        writeFileSync(join(root, file), `${source}\n`);
+        return file;
+      });
+    });
+    const result = scan(targets, { root });
+    expect(result.error).toBeUndefined();
+    expect(result.findings.map(({ rule, path, line }) => `${rule}:${path}:${line}`).sort()).toEqual(
+      RULES.map((rule) => `${rule}:${rule}-0.ts:1`).sort(),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 30000);
+
+test("partial scanner errors are fatal even on exit zero", () => {
+  const output = body({ errors: [{ message: "PartialParsing" }] });
+  expect(interpretScan(0, output, "", [TARGET]).error).toContain("PartialParsing");
 });
 
 describe("scanner result interpretation", () => {

@@ -12,8 +12,8 @@ function runOxlint(source: string) {
   writeFileSync(file, source);
   try {
     return spawnSync(
-      join(ROOT, "node_modules/.bin/oxlint"),
-      ["-c", join(ROOT, ".oxlintrc.json"), file],
+      process.execPath,
+      [join(ROOT, "node_modules/.bin/oxlint"), "-c", join(ROOT, ".oxlintrc.json"), file],
       { cwd: root, encoding: "utf8" },
     );
   } finally {
@@ -69,7 +69,7 @@ test("Knip reports an unused source file with the repository config", () => {
   writeFileSync(join(source, "index.ts"), "export const used = true;\n");
   writeFileSync(join(source, "orphan.ts"), "export const orphan = true;\n");
   try {
-    const result = spawnSync(join(ROOT, "node_modules/.bin/knip"), [], {
+    const result = spawnSync(process.execPath, [join(ROOT, "node_modules/.bin/knip")], {
       cwd: root,
       encoding: "utf8",
     });

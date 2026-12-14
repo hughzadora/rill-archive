@@ -3,7 +3,7 @@
 Run one fixed local fixture with bubblewrap:
 
 ```sh
-bun run eval -- input.json
+just eval input.json
 ```
 
 The input is one JSON object with a fixture name and optional redaction values:
