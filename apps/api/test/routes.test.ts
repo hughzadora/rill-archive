@@ -22,6 +22,7 @@ test("OpenAPI server and relative paths resolve to the live routes", async () =>
   expect(Object.keys(doc.paths).sort()).toEqual(["/health", "/metadata", "/ready"]);
   for (const path of Object.keys(doc.paths)) {
     const body = await get(path);
+    expect("400" in doc.paths[path].get.responses).toBe(path === "/metadata");
     const schema = doc.paths[path].get.responses[200].content["application/json"].schema;
     expect(schema.additionalProperties).toBe(false);
     expect(Object.keys(body).sort()).toEqual(schema.required.sort());

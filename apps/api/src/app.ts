@@ -21,7 +21,7 @@ const query = z.strictObject({ include: z.literal("tools").optional() });
 function json<T extends z.ZodType>(schema: T, description: string) {
   return { description, content: { "application/json": { schema } } };
 }
-const failures = { 400: json(error, "Invalid request"), 500: json(error, "Internal error") };
+const failures = { 500: json(error, "Internal error") };
 const routes = new OpenAPIHono({
   defaultHook(result, c) {
     if (!result.success) return c.json(error.parse({ error: "invalid_request" }), 400);
@@ -53,6 +53,7 @@ routes.openapi(
     request: { query },
     responses: {
       200: json(metadata, "Public project identity and optional Standard baseline"),
+      400: json(error, "Invalid request"),
       ...failures,
     },
   }),

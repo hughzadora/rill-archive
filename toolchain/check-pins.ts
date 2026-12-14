@@ -4,7 +4,8 @@ import { ToolchainSchema } from "@rill/standard";
 import { readProject } from "../src/manifest";
 import versions from "./versions.json";
 
-const { runtime, packages } = readProject(process.cwd()).toolPins();
+const project = readProject(process.cwd());
+const { runtime, packages } = project.toolPins();
 
 function requireExact(name: string, version: string) {
   if (!/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(version)) {
@@ -52,9 +53,10 @@ ToolchainSchema.parse({
   pythonSource,
 });
 
-const standard = JSON.parse(readFileSync("packages/standard/package.json", "utf8"));
-const api = JSON.parse(readFileSync("apps/api/package.json", "utf8"));
-requireExact("zod", standard.dependencies.zod);
-if (api.dependencies.zod !== standard.dependencies.zod)
-  throw new Error("API must use the Standard Zod pin");
-for (const name of ["hono", "@hono/zod-openapi"]) requireExact(name, api.dependencies[name]);
+const api = project.apiPins();
+if (api) {
+  requireExact("zod", api.standardZod);
+  if (api.zod !== api.standardZod) throw new Error("API must use the Standard Zod pin");
+  requireExact("hono", api.hono);
+  requireExact("@hono/zod-openapi", api.openapi);
+}
