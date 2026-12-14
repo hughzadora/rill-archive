@@ -21,7 +21,7 @@ if [[ ${GITHUB_REF:-} != refs/tags/* ]] &&
     config.branches[process.argv[2]]["prevent-increment"] = { "when-current-commit-tagged": false };
     await Bun.write(file, JSON.stringify(config));' "$source/GitVersion.yml" "$branch"
 fi
-version=$(env -u GITHUB_ACTIONS bash toolchain/run-tool.sh gitversion "$source" /nonormalize /nofetch /showvariable SemVer)
+version=$(env -u GITHUB_ACTIONS bash toolchain/tool.sh gitversion "$source" /nonormalize /nofetch /showvariable SemVer)
 if [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
   # Only an Owner-pushed stable tag on the trunk can carry a stable version.
   [[ ${GITHUB_REF:-} == "refs/tags/v$version" && ${GITHUB_EVENT_NAME:-} == push ]]
