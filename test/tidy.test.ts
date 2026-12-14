@@ -114,12 +114,16 @@ test("tidy defaults to origin/test when no base is given", () => {
   try {
     initRepo(root);
     commit(root, { "README.md": "# t\n" }, "init");
+    const init = at(root, "rev-parse", "HEAD").trim();
     execFileSync("git", ["worktree", "add", "-b", "feature/default", join(root, "wt")], {
       cwd: root,
     });
     commit(join(root, "wt"), { "a.md": "a\n" }, "work");
     at(root, "merge", "-q", "--no-ff", "-m", "merge default", "feature/default");
     at(root, "update-ref", "refs/remotes/origin/test", "HEAD");
+    // The checkout is not on the base branch, as in a repository whose root
+    // checkout sits on another line of work.
+    at(root, "switch", "-q", "-c", "legacy", init);
 
     const result = run(["--root", root], root);
     expect(result.status).toBe(0);
@@ -127,6 +131,12 @@ test("tidy defaults to origin/test when no base is given", () => {
     expect(
       execFileSync("git", ["worktree", "list", "--porcelain"], { cwd: root, encoding: "utf8" }),
     ).not.toContain(join(root, "wt"));
+    expect(
+      execFileSync("git", ["branch", "--format", "%(refname:short)"], {
+        cwd: root,
+        encoding: "utf8",
+      }),
+    ).not.toContain("feature/default");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
