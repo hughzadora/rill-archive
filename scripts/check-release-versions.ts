@@ -37,6 +37,12 @@ function checkReleaseVersions(root: string) {
       "bun.lock",
       lockfile.workspaces?.[workspace]?.version,
     );
+    compareVersions(
+      "plugin.json",
+      JSON.parse(read("plugin.json")).version,
+      manifest,
+      JSON.parse(read(manifest)).version,
+    );
   }
 }
 

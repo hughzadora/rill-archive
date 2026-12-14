@@ -12,7 +12,7 @@ carried out. Operation steps live in
 | ----------------------------------------- | ----------------------------------------------------------------------------------- |
 | `plugins/rill/skills/`                    | User-facing agent workflows, skills, and their local references                     |
 | `plugins/rill/adapters/`                  | Host-specific mapping for the current full-lifecycle adapter                        |
-| `packages/rill-compiler/`                 | The separately versioned compiler package and its binaries                          |
+| `packages/rill-compiler/`                 | The compiler package and its binaries                                               |
 | `scripts/`                                | Repository checks, release preparation and packaging, metadata                      |
 | `evals/`                                  | Behavioral evaluation fixtures, isolation, and runner ([guide](../evals/README.md)) |
 | `.github/`                                | Workflows, Dependabot, collaboration files, repository metadata                     |
@@ -22,9 +22,10 @@ carried out. Operation steps live in
 
 The private root has no release version. Bun discovers `packages/*`
 and `apps/*`.
-The plugin version belongs to `plugin.json`. Compiler and Standard each own
-one version in their package manifest. The host manifest and lockfile
-are checked mirrors.
+GitVersion.yml sets the shared target. `plugin.json` is the one source version;
+the compiler and Standard manifests mirror it, and `bun scripts/metadata.ts sync`
+regenerates them with the host manifest, Bun lockfile and README badge.
+Build versions appear in CI and provenance.
 
 `@rill/standard` exports `createStandard`, `ToolchainSchema`, `mandatoryTools` and
 inferred types. Pass a private root manifest with a description and explicit
@@ -58,8 +59,7 @@ redacted output and fails on any finding. `just shell` runs pinned ShellCheck
 over tracked and unignored shell scripts. `just editorconfig` verifies every
 tracked file against the mandatory `.editorconfig` baseline with pinned
 editorconfig-checker. Each downloads checksum-verified official Linux
-archives through the same entry point CI uses. New packages
-start at `0.0.100` and development increments the patch digit only.
+archives through the same entry point CI uses.
 
 - `.bun-version` pins Bun for bootstrap and commit-derived packaging. Root
   `packageManager` is a checked mirror for Turbo, not a second authority.
@@ -194,19 +194,32 @@ by hand, not in `just check`.
 
 ## Releasing
 
-Keep the independent authorities in [AGENTS.md](../AGENTS.md). For a new
-batch, `just release-prepare <new-directory>` reads `test` and requires a
-published baseline for every component and no pending release PR. It only
-writes local proposals. During development Release Please uses
-`always-bump-patch`. For historical comparisons, `last-release-sha` limits
-commit scanning globally. Evaluate components with different baselines
-separately. A comparison grants no permission to publish.
+`main` is the trunk. `test` is the final external review gate. Run `just version`
+in a full clone. PRs simulate the integrated `test` tree. The calculation starts
+at `0.0.1-dev.1`: `GitVersion.yml` ignores commits and tags from before the
+restart, so no earlier version seeds it. GitVersion counts commits on the
+current target from there. An Owner baseline tag only seeds the counter when it
+is newer than that restart point. After a stable tag the patch target advances
+once. Use `+semver: minor` or `+semver: major` after a baseline tag or an
+explicit Owner tag to change the target.
 
-Record each new archive name and SHA-256 once in `release/SHA256SUMS`.
-Preserve every previous line. Reusing an identity requires identical bytes.
-Run `just release-package <full-test-sha> <new-directory>` on a reviewed
-commit. It installs frozen dependencies, builds Standard and verifies all
-three hashes before copying any archive. Use the historical checkout and
-its own packaging command to recover older batches. Verify `SHA256SUMS`
-inside the output directory and retain `provenance.json` with the archives.
-Publication and promotion require separate Owner authorization.
+The restart point is a fixed wall-clock cutoff, so the calculation has no
+history before it. Re-running the version workflow on an older commit fails
+with `No commits found on the current branch`; stable tags are always placed on
+newer commits, so the release path is unaffected.
+
+`just version-check` proves the calculation on a disposable copy without
+touching project tags.
+
+Run `just release-package <full-sha> <new-directory>` to stage and verify
+all three archives. Development builds are disposable. Before a stable tag,
+run `just release-preview <full-sha> <new-directory>` for the proposed stable
+checksums only. Append those three lines to `release/SHA256SUMS` and review
+the diff through `test`. CI compares the previous ledger byte for byte; a
+grown ledger is expected only for a stable release, and the stable build
+verifies every recorded identity against identical bytes. Only a matching
+`vX.Y.Z` push on `main` history
+can export stable archives. Every recorded identity requires identical bytes.
+Verify `SHA256SUMS` inside the output directory and retain `provenance.json`.
+Use the historical checkout to recover earlier batches. Promotion and
+publication remain disabled during the rebuild and need Owner authorization.

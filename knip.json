@@ -4,7 +4,6 @@
       "entry": [
         "src/index.ts",
         "scripts/check-release-versions.ts",
-        "scripts/prepare-release.ts",
         "scripts/package-release.ts",
         "scripts/tidy-repository.ts",
         "scripts/*.test.ts",

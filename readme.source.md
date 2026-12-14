@@ -100,6 +100,9 @@ results in the owning issue or PR.
 | [Rill Starter][starter]   | A separate web starter template built on TanStack Start and Turborepo.                                                      |
 | [rill-compiler][compiler] | Builds and checks READMEs from Markdown. Its tarball also provides `rill-quality` for repository scans and contract checks. |
 
+GitVersion assigns one version to the plugin, compiler and Standard. Run
+`just version` for the development build. Stable builds require an Owner tag.
+
 Download versioned compiler tarballs and their checksums from
 [GitHub Releases][releases].
 

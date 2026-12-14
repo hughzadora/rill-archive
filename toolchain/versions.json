@@ -12,5 +12,11 @@
   "shellcheck": "0.12.0",
   "shellcheck-linux-amd64-sha256": "28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754",
   "editorconfig-checker": "4.0.2",
-  "editorconfig-checker-linux-amd64-sha256": "44efaef3ed14c6ab52eb87481d78e5e5c204796dccf26e2f4598a61ba17f8003"
+  "editorconfig-checker-linux-amd64-sha256": "44efaef3ed14c6ab52eb87481d78e5e5c204796dccf26e2f4598a61ba17f8003",
+  "act": "0.2.99",
+  "act-linux-amd64-sha256": "244abf6b011257ae959be907d618a8243863991020190c9107e151b545e32cdd",
+  "gitversion": "6.8.2",
+  "gitversion-linux-amd64-sha256": "4b9c361952a7bd8230e3dfeb68189ac99fc3059b561b186d8c1fce22a2287dc2",
+  "actionlint": "1.7.12",
+  "actionlint-linux-amd64-sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
 }

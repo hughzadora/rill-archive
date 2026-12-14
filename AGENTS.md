@@ -104,11 +104,14 @@ behavior.
 - Each external tool version has one authoritative source beside its
   enforcement code; CI and `just` read that source rather than duplicating
   versions.
-- Each release unit follows SemVer from `0.0.100`: new packages start there
-  and development increments the patch digit (0.0.100, 0.0.101, ...), never
-  minor or major during development.
-- Each release unit has exactly one version authority: the plugin is the root
-  `plugin.json`, the compiler is `packages/rill-compiler/package.json`, and
-  Standard is `packages/standard/package.json`. Host
-  manifests and lockfiles are regenerated mirrors, verified behaviorally in CI
-  by `scripts/check-release-versions.ts`.
+- GitVersion 6 calculates one SemVer for the plugin, compiler and Standard.
+  `main` is the trunk. `test` is the final external review gate before `main`.
+  Development builds use `0.0.1-dev.N` until the target advances. Only an
+  Owner-pushed `vX.Y.Z` tag on `main` can produce a stable build.
+  `plugin.json` is the one source version; the compiler and Standard manifests
+  mirror it, and `bun scripts/metadata.ts sync` regenerates them with the host
+  manifest, Bun lockfile and README badge. Inject the computed version only
+  in the staged build and verify those mirrors. `just version-check` proves
+  the calculation on a disposable copy.
+- Before pushing a PR branch, run `just workflow-prerun` on the committed
+  head. It runs actionlint and the PR verification job through act.

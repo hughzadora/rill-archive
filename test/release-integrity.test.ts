@@ -28,3 +28,7 @@ test("the coordinated candidate preserves the historical archives", async () => 
     "f957ec364fefc49e46bfef3bd6be52898357c8b429b997b47270a1e5caf651cd",
   );
 });
+
+test("the ledger records stable releases only", () => {
+  expect(() => checksums(`${digest}  rill-standard-0.0.1-dev.101.tgz`)).toThrow("Invalid");
+});

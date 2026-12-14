@@ -104,6 +104,15 @@ just readme-check   # fail if README.md is stale, without writing
 Commit `readme.source.md` and the regenerated `README.md` together; the drift
 check rejects a commit where they disagree.
 
+The installed Lefthook pre-push hook runs the prerun on `feature/*`.
+Before pushing a PR branch, fetch `origin/test`, commit the changes and run
+`just workflow-prerun` on Linux. It runs `just workflow-lint`
+(actionlint), merges HEAD into a temporary clone of `test` and runs the CI
+`verify` job with act on the local host. Only run trusted
+changes. Install Bubblewrap and the pinned tools first. The job uses the
+host kernel for nested sandbox tests and verifies all bootstrap versions.
+Resolve failures before pushing. Hosted checks remain required.
+
 ## Pull requests and checks
 
 Open a focused pull request into `test`, linked to its issue. Record in the body:
