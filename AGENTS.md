@@ -109,6 +109,7 @@ behavior.
   Development builds use `0.1.0-dev.N` until the target advances. Only an
   Owner-pushed `vX.Y.Z` tag on `main` can produce a stable build.
   Source manifests share a placeholder. Inject the computed version only
-  in the staged build and verify the host and lockfile mirrors.
+  in the staged build and verify the host and lockfile mirrors. `just
+  version-check` proves the calculation on a disposable copy.
 - Before pushing a PR branch, run `just workflow-prerun` on the committed
   head. It runs actionlint and the PR verification job through act.

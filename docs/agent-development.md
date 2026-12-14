@@ -201,6 +201,9 @@ on the current target, starting at `0.1.0-dev.N`. An optional Owner baseline
 advances once. Use `+semver: minor` or `+semver: major` after a baseline tag
 or an explicit Owner tag to change the target.
 
+`just version-check` proves the calculation on a disposable copy without
+touching project tags.
+
 Run `just release-package <full-sha> <new-directory>` to stage and verify
 all three archives. Development builds are disposable. Before a stable tag,
 run `just release-preview <full-sha> <new-directory>` for the proposed stable
