@@ -109,6 +109,66 @@ test("tidy removes merged worktrees and branches, protects live work, and always
   }
 });
 
+test("tidy removes a branch whose commits landed as a squash merge", () => {
+  const root = mkdtempSync(join(tmpdir(), "rill-tidy-squash-"));
+  try {
+    initRepo(root);
+    commit(root, { "README.md": "# t\n" }, "init");
+    execFileSync("git", ["worktree", "add", "-b", "feature/squashed", join(root, "wt")], {
+      cwd: root,
+    });
+    commit(join(root, "wt"), { "a.md": "a\n" }, "squashed work");
+    // A squash merge produces a new commit with the same tree and no parent
+    // link to the branch, so the branch is not an ancestor of the base.
+    at(root, "merge", "--squash", "-q", "feature/squashed");
+    at(root, "commit", "-q", "-m", "squashed work (#1)");
+    execFileSync("git", ["worktree", "remove", join(root, "wt")], { cwd: root });
+    expect(
+      spawnSync("git", ["merge-base", "--is-ancestor", "feature/squashed", "test"], {
+        cwd: root,
+      }).status,
+    ).not.toBe(0);
+
+    const result = run(["--base", "test", "--root", root], root);
+    expect(result.status).toBe(0);
+    expect(
+      execFileSync("git", ["branch", "--format", "%(refname:short)"], {
+        cwd: root,
+        encoding: "utf8",
+      }),
+    ).not.toContain("feature/squashed");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("tidy keeps a branch with a commit the base does not carry", () => {
+  const root = mkdtempSync(join(tmpdir(), "rill-tidy-partial-"));
+  try {
+    initRepo(root);
+    commit(root, { "README.md": "# t\n" }, "init");
+    execFileSync("git", ["worktree", "add", "-b", "feature/partial", join(root, "wt")], {
+      cwd: root,
+    });
+    commit(join(root, "wt"), { "a.md": "a\n" }, "landed work");
+    at(root, "merge", "--squash", "-q", "feature/partial");
+    at(root, "commit", "-q", "-m", "landed work (#1)");
+    commit(join(root, "wt"), { "b.md": "b\n" }, "work not yet merged");
+    execFileSync("git", ["worktree", "remove", join(root, "wt")], { cwd: root });
+
+    const result = run(["--base", "test", "--root", root], root);
+    expect(result.status).toBe(0);
+    expect(
+      execFileSync("git", ["branch", "--format", "%(refname:short)"], {
+        cwd: root,
+        encoding: "utf8",
+      }),
+    ).toContain("feature/partial");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("tidy defaults to origin/test when no base is given", () => {
   const root = mkdtempSync(join(tmpdir(), "rill-tidy-default-"));
   try {
