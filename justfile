@@ -4,6 +4,13 @@ export TURBO_TELEMETRY_DISABLED := "1"
 export SEMGREP_SEND_METRICS := "off"
 export UV_PYTHON := `bun toolchain/version.ts python`
 export UV_MANAGED_PYTHON := "1"
+# Every path a recipe needs comes from src/layout.ts, so a workspace move edits
+# one file. just evaluates these only when a recipe uses them.
+compiler_bin := `bun src/layout.ts compiler_bin`
+quality_bin := `bun src/layout.ts quality_bin`
+plugin_dir := `bun src/layout.ts plugin_dir`
+standard_dir := `bun src/layout.ts standard_dir`
+project_input := `bun src/layout.ts project_input`
 
 install: toolchain
     bun install --frozen-lockfile
@@ -27,20 +34,20 @@ check: toolchain workflow-lint build pins metadata-check lint shell secrets edit
 
 [positional-arguments]
 standard-pack destination: build
-    bun pm --cwd packages/standard pack --ignore-scripts --filename "$(realpath -m "$1")"
+    bun pm --cwd "{{standard_dir}}" pack --ignore-scripts --filename "$(realpath -m "$1")"
 
 readme-build:
-    bun packages/rill-compiler/bin/rill-compiler.ts build --config rill-compiler.json
+    bun "{{compiler_bin}}" build --config "{{project_input}}"
 
 readme-check:
-    bun packages/rill-compiler/bin/rill-compiler.ts check --config rill-compiler.json
+    bun "{{compiler_bin}}" check --config "{{project_input}}"
 
 # Behavioral evals use the host's own runner. They need a signed-in account and
 # network access, so they are never part of check. The tool must name a model:
 # the routing names this host serves are not the ones a plugin ships with.
 evals model="claude-haiku-5-5":
     bun x --bun "@anthropic-ai/claude-code@$(bun toolchain/version.ts claude-code)" \
-      plugin eval plugins/rill --runs 3 --threshold 1.0 --no-publish --trust-plugin \
+      plugin eval "{{plugin_dir}}" --runs 3 --threshold 1.0 --no-publish --trust-plugin \
       --model {{model}} --ablation none --allow-tools Read Write Glob Grep
 
 # Interactive pty smoke test for the Rill workflow. Needs a signed-in account,
@@ -163,7 +170,7 @@ shell:
     fi
 
 semgrep-custom:
-    bash toolchain/tool.sh uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun packages/rill-compiler/bin/rill-quality.ts rules --root . --exclude plugins/rill/skills/brainstorming
+    bash toolchain/tool.sh uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun "{{quality_bin}}" rules --root . --exclude "{{plugin_dir}}/skills/brainstorming"
 
 # 这三个 Pro 规则在 CE 上只返回内部错误，不能执行；保留全部社区规则。
 semgrep-public:
@@ -176,4 +183,4 @@ semgrep-public:
 
 plugin-validate:
     bun x --bun "@anthropic-ai/claude-code@$(bun toolchain/version.ts claude-code)" plugin validate . --strict
-    bun x --bun "@anthropic-ai/claude-code@$(bun toolchain/version.ts claude-code)" plugin validate plugins/rill --strict
+    bun x --bun "@anthropic-ai/claude-code@$(bun toolchain/version.ts claude-code)" plugin validate "{{plugin_dir}}" --strict

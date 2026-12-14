@@ -38,3 +38,30 @@ export const bunVersion = ".bun-version";
 export const releaseLedger = "release/SHA256SUMS";
 export const projectInput = "rill-compiler.json";
 export const qualityPins = `${workspaces.compiler}/quality/versions.json`;
+
+// Binaries the `just` recipes invoke. They live here so a workspace move
+// changes this file, not a recipe string.
+const bins = {
+  compiler: `${workspaces.compiler}/bin/rill-compiler.ts`,
+  quality: `${workspaces.compiler}/bin/rill-quality.ts`,
+} as const;
+
+// `just` cannot import TypeScript, so a recipe reads a path by name:
+// `bun src/layout.ts compiler_bin`. The names are the recipe vocabulary, and
+// an unknown name fails rather than printing an empty path.
+const named: Record<string, string> = {
+  compiler_bin: bins.compiler,
+  quality_bin: bins.quality,
+  plugin_dir: pluginRoot,
+  standard_dir: workspaces.standard,
+  project_input: projectInput,
+};
+if (import.meta.main) {
+  const name = process.argv[2];
+  const path = name === undefined ? undefined : named[name];
+  if (path === undefined) {
+    console.error(`unknown layout name: ${name ?? "(missing)"}`);
+    process.exit(2);
+  }
+  console.log(path);
+}
