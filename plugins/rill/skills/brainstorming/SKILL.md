@@ -84,10 +84,10 @@ Move the work forward, with one of these:
   want (see Lay out the approaches). End with one line inviting
   corrections. Then, if they haven't told you why they want it and the
   request and the project make it plain, say what you take it to be for
-  in a line that starts "I think", as your reading they can correct. If you can't tell from
-  either, ask: one question in their own terms about the part you can't
-  see from where you are. Once the why is on the table, theirs or your
-  reading, and their request
+  in a line that starts "I think", as your reading they can correct. If
+  you can't tell from either, ask: one question in their own terms about
+  the part you can't see from where you are. Once the why is on the
+  table, theirs or your reading, and their request
   and the project leave open something whose answer would change what
   gets built, ask about the one that would change it most; when its
   choices can be named, sketch each concretely, with what it trades off
@@ -245,11 +245,11 @@ message. Once they've accepted, put a mockup next to the description.
 Once you understand what they want and they've picked an approach, say
 how big the work is in plain words. They can override it.
 
-| Size | The design doc |
-|------|----------------|
-| A change you showed whole | none: the change as shown is the design |
-| A small change | a short one: what you already covered together, written down |
-| A project | the full written design (below) |
+| Size                      | The design doc                                               |
+| ------------------------- | ------------------------------------------------------------ |
+| A change you showed whole | none: the change as shown is the design                      |
+| A small change            | a short one: what you already covered together, written down |
+| A project                 | the full written design (below)                              |
 
 Short or full, the design doc has an **Approaches** part: the two or
 three ways you considered building it, what each trades off, which one
@@ -319,34 +319,31 @@ Once the design is approved, the plan is Rill's, not another skill's:
 5. Start only after the plan and its issues exist, and never build a later
    phase before the phase it depends on is integrated.
 
-<HARD-GATE>
-Nothing gets built until your human partner approves the design: the
-change itself when you showed it whole, the short design doc for a small
-change, the full one for a project.
-Building includes writing product code, scaffolding, installing
-dependencies, creating projects, and invoking an implementation skill.
-Reading and exploring are fine.
+**HARD-GATE:** Nothing gets built until your human partner approves the
+design: the change itself when you showed it whole, the short design doc
+for a small change, the full one for a project. Building includes writing
+product code, scaffolding, installing dependencies, creating projects, and
+invoking an implementation skill. Reading and exploring are fine.
 
-Two exceptions. If they opted out of the questions, the skill is done
-and the gate goes with it. A spike they said yes to may be built; it
-stays labeled throwaway, and keeping what it produced is a new request
-that comes back through this gate.
+Two exceptions. If they opted out of the questions, the skill is done and
+the gate goes with it. A spike they said yes to may be built; it stays
+labeled throwaway, and keeping what it produced is a new request that comes
+back through this gate.
 
 After the design doc is approved, the next step is the plan (see Plan the
 Work), and no other skill.
-</HARD-GATE>
 
 ## Red Flags
 
-| Thought | Reality |
-|---------|---------|
-| "I'll offer a menu of what they might want" | Options steer. Ask them to describe it first. |
-| "I'll fill in sensible defaults" | Good. Say them out loud. A default they never heard is one they couldn't reject. |
-| "They may need more than they asked for" | They told you what they want. Note the limit in a line and build what they asked. |
+| Thought                                                | Reality                                                                                                                                   |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| "I'll offer a menu of what they might want"            | Options steer. Ask them to describe it first.                                                                                             |
+| "I'll fill in sensible defaults"                       | Good. Say them out loud. A default they never heard is one they couldn't reject.                                                          |
+| "They may need more than they asked for"               | They told you what they want. Note the limit in a line and build what they asked.                                                         |
 | "I've answered their questions, so I'll write the doc" | Lay out the approaches first, in a message of their own (or, when nothing was open from the start, in your first message's short design). |
-| "I should explain the process first" | Ask your question. The process shows itself. |
-| "They said 'sounds good' to the idea" | Approval covers what you showed them. A design doc you haven't written isn't approved. |
-| "The spike works, I'll keep building on it" | Keeping it is a new request. Back through the gate. |
+| "I should explain the process first"                   | Ask your question. The process shows itself.                                                                                              |
+| "They said 'sounds good' to the idea"                  | Approval covers what you showed them. A design doc you haven't written isn't approved.                                                    |
+| "The spike works, I'll keep building on it"            | Keeping it is a new request. Back through the gate.                                                                                       |
 
 ## Visual Companion
 

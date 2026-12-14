@@ -30,7 +30,7 @@
       "category": "skill",
       "relation": "adapted",
       "status": "active",
-      "purpose": "Bundled as plugins/rill/skills/brainstorming so design conversations are available inside Rill. Rill redirects the design document to docs/specs/ and replaces the upstream closing handoff to superpowers:writing-plans with a Rill-native plan: approved design, phased plan, GitHub issues with native dependencies, and one native Todo task per in-flight issue. The Visual Companion and its scripts still carry upstream paths and branding; their Rill rewrite is tracked separately in #196.",
+      "purpose": "Bundled as plugins/rill/skills/brainstorming so design conversations are available inside Rill. Rill redirects the design document to docs/specs/ and replaces the upstream closing handoff to superpowers:writing-plans with a Rill-native plan: approved design, phased plan, GitHub issues with native dependencies, and one native Todo task per in-flight issue. The Visual Companion was rebranded for Rill in #196: upstream branding, version probe, and the external brand image request were removed; session storage moved from .superpowers/brainstorm to .rill/brainstorm; the cookie name is rill_companion-<port>; start-server.sh gained an --allow-remote gate for non-loopback binds and runs the server under Bun.",
       "source": {
         "url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/brainstorming",
         "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
@@ -42,7 +42,7 @@
       },
       "integration": ["plugins/rill/skills/brainstorming"],
       "version_source": "The reviewed source.revision in this register; Rill does not install or select a superpowers version.",
-      "follow_up": "Update this entry, the bundled files, the notice, and the vendored-path exclusions in .prettierignore, .oxlintrc.json, .rumdl.toml, and .semgrepignore together when the adopted source, license, or integration changes. Remove the remaining .superpowers paths and branding references when #196 lands."
+      "follow_up": "Update this entry, the bundled files, the notice, and the vendored-path exclusions in .prettierignore, .oxlintrc.json, .rumdl.toml, and .semgrepignore together when the adopted source, license, or integration changes."
     },
     {
       "id": "mattpocock-grill-me",

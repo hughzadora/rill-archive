@@ -85,6 +85,14 @@ expect plan "$root/plan.log.txt" "blocked" 1
 expect plan "$root/plan.log.txt" "Todo" 1
 expect plan "$root/plan.log.txt" "to navigate" 0
 
+# The visual companion must start real server processes with token-gated HTTP
+# in an ignored project directory, and stop them on request.
+run_case companion "Use the brainstorming skill's visual companion. Start it with scripts/start-server.sh --project-dir . then stop it with scripts/stop-server.sh. Do not open a browser and do not push a screen. Report the server-started JSON and the stop-server output." Bash 180
+expect companion "$root/companion.log.txt" "server-started" 1
+expect companion "$root/companion.log.txt" ".rill/brainstorm" 1
+expect companion "$root/companion.log.txt" "\"status\": \"stopped\"" 1
+expect companion "$root/companion.log.txt" "to navigate" 0
+
 if [ "$failures" -ne 0 ]; then
   printf '%d smoke expectation(s) failed.\n' "$failures"
   exit 1
