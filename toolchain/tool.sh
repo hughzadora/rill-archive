@@ -44,6 +44,7 @@ case "$tool" in
   gitleaks) asset="gitleaks/gitleaks/releases/download/v$version/gitleaks_${version}_linux_x64.tar.gz" ;;
   oasdiff) asset="oasdiff/oasdiff/releases/download/v$version/oasdiff_${version}_linux_amd64.tar.gz" ;;
   shellcheck) asset="koalaman/shellcheck/releases/download/v$version/shellcheck-v$version.linux.x86_64.tar.xz" ;;
+  uv) asset="astral-sh/uv/releases/download/$version/uv-x86_64-unknown-linux-gnu.tar.gz" ;;
   *) printf 'No download for %s\n' "$tool" >&2; exit 2 ;;
 esac
 

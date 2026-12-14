@@ -17,7 +17,8 @@ fi
 
 # The verification job runs in a container that inherits this host's PATH, so
 # the pinned tools have to be the ones on it. Check them here to fail with the
-# reason in one line instead of inside the job.
+# reason in one line instead of inside the job. uv is not checked: every recipe
+# reaches it through toolchain/tool.sh, which fetches the pinned archive.
 require_tool() {
   local tool=$1 expected=$2 reported
   reported=$("$tool" --version 2>/dev/null | head -1) || true
@@ -28,7 +29,6 @@ require_tool() {
 }
 require_tool bun "$(<.bun-version)"
 require_tool just "$(bun toolchain/version.ts just)"
-require_tool uv "$(bun toolchain/version.ts uv)"
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 git clone -q --no-hardlinks . "$temp/repo"

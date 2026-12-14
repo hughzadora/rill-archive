@@ -7,14 +7,14 @@ export UV_MANAGED_PYTHON := "1"
 
 install: toolchain
     bun install --frozen-lockfile
-    uv python install "$UV_PYTHON"
+    bash toolchain/tool.sh uv python install "$UV_PYTHON"
 
 toolchain:
     test "$(uname -sm)" = 'Linux x86_64'
     test "$(bun --version)" = "$(<.bun-version)"
     jq -e --arg pin "bun@$(<.bun-version)" '.packageManager == $pin' package.json
     just --version | grep -Fx "just $(bun toolchain/version.ts just)"
-    uv --version | cut -d ' ' -f1,2 | grep -Fx "uv $(bun toolchain/version.ts uv)"
+    bash toolchain/tool.sh uv --version | cut -d ' ' -f1,2 | grep -Fx "uv $(bun toolchain/version.ts uv)"
 
 pins: build
     bun toolchain/check-pins.ts
@@ -55,7 +55,7 @@ test: build
     bun test ./test ./scripts
     export PATH="$(bash toolchain/tool.sh dir oasdiff):$PATH" RILL_REQUIRE_OASDIFF=1
     oasdiff --version
-    uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun --bun run turbo run test
+    bash toolchain/tool.sh uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun --bun run turbo run test
 
 lint:
     bun --bun run oxlint -c .oxlintrc.json .
@@ -124,16 +124,16 @@ tidy:
 # The Python-distributed tools run through uv, which pins the version without a
 # local install. The release-binary tools go through toolchain/tool.sh.
 markdown:
-    uv tool run --from "rumdl==$(bun toolchain/version.ts rumdl)" rumdl check .
+    bash toolchain/tool.sh uv tool run --from "rumdl==$(bun toolchain/version.ts rumdl)" rumdl check .
 
 spelling:
-    uv tool run --from "typos==$(bun toolchain/version.ts typos)" typos --hidden --exclude .git --exclude node_modules .
+    bash toolchain/tool.sh uv tool run --from "typos==$(bun toolchain/version.ts typos)" typos --hidden --exclude .git --exclude node_modules .
 
 toml:
-    git ls-files -z --cached --others --exclude-standard -- '*.toml' | xargs -0 uv tool run --from "tombi==$(bun toolchain/version.ts tombi)" tombi lint --offline --
+    git ls-files -z --cached --others --exclude-standard -- '*.toml' | xargs -0 bash toolchain/tool.sh uv tool run --from "tombi==$(bun toolchain/version.ts tombi)" tombi lint --offline --
 
 python:
-    git ls-files -z --cached --others --exclude-standard -- '*.py' '*.pyi' '*.pyw' '*.ipynb' | xargs -0 -r uv tool run --from "ruff==$(bun toolchain/version.ts ruff)" ruff check --
+    git ls-files -z --cached --others --exclude-standard -- '*.py' '*.pyi' '*.pyw' '*.ipynb' | xargs -0 -r bash toolchain/tool.sh uv tool run --from "ruff==$(bun toolchain/version.ts ruff)" ruff check --
 
 semgrep: semgrep-custom semgrep-public
 
@@ -163,11 +163,11 @@ shell:
     fi
 
 semgrep-custom:
-    uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun packages/rill-compiler/bin/rill-quality.ts rules --root . --exclude plugins/rill/skills/brainstorming
+    bash toolchain/tool.sh uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun packages/rill-compiler/bin/rill-quality.ts rules --root . --exclude plugins/rill/skills/brainstorming
 
 # 这三个 Pro 规则在 CE 上只返回内部错误，不能执行；保留全部社区规则。
 semgrep-public:
-    uv tool run --from "semgrep==$(bun toolchain/version.ts semgrep)" semgrep scan \
+    bash toolchain/tool.sh uv tool run --from "semgrep==$(bun toolchain/version.ts semgrep)" semgrep scan \
       --config p/default --metrics=off --disable-version-check --error --strict --jobs 1 \
       --exclude-rule javascript.crypto-js.cryptojs-weak-algorithm.cryptojs-weak-algorithm \
       --exclude-rule javascript.express.web.cors-default-config-express.cors-default-config-express \
