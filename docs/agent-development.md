@@ -230,10 +230,10 @@ all three archives. Development builds are disposable. Before a stable tag,
 run `just release-preview <full-sha> <new-directory>` for the proposed stable
 checksums only. The ledger starts empty and each stable release appends its own
 three lines to `release/SHA256SUMS`; review the diff through `test`. CI compares
-the previous ledger byte for byte; a grown ledger is expected only for a stable
-release, and the stable build verifies every recorded identity against identical
-bytes. Only a matching `vX.Y.Z` push on `main` history can export stable
-archives.
+the previous ledger entry by entry: an entry that stays must keep its bytes, and
+a new line is expected only for a stable release. The stable build verifies
+every recorded identity against identical bytes. Only a matching `vX.Y.Z` push
+on `main` history can export stable archives.
 Verify `SHA256SUMS` inside the output directory and retain `provenance.json`.
 Use the historical checkout to recover earlier batches. Promotion and
 publication remain disabled during the rebuild and need Owner authorization.
