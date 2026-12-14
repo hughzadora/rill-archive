@@ -58,8 +58,12 @@ not to a release unit. The API Zod dependency mirrors the Standard pin.
 redacted output and fails on any finding. `just shell` runs pinned ShellCheck
 over tracked and unignored shell scripts. `just editorconfig` verifies every
 tracked file against the mandatory `.editorconfig` baseline with pinned
-editorconfig-checker. Each downloads checksum-verified official Linux
-archives through the same entry point CI uses.
+editorconfig-checker. The release-binary tools run through
+`toolchain/tool.sh`: it uses a PATH binary when its version matches and
+otherwise fetches the checksum-pinned archive once into
+`~/.cache/rill-toolchain`. CI installs shellcheck, editorconfig-checker, uv and
+just with maintained upstream actions, so no recipe repeats a URL, checksum or
+extraction step.
 
 - `.bun-version` pins Bun for bootstrap and commit-derived packaging. Root
   `packageManager` is a checked mirror for Turbo, not a second authority.
