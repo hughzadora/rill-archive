@@ -106,12 +106,14 @@ behavior.
   versions.
 - GitVersion 6 calculates one SemVer for the plugin, compiler and Standard.
   `main` is the trunk. `test` is the final external review gate before `main`.
-  Development builds use `0.0.1-dev.N` until the target advances. Only an
-  Owner-pushed `vX.Y.Z` tag on `main` can produce a stable build.
-  `plugin.json` is the one source version; the compiler and Standard manifests
-  mirror it, and `bun scripts/metadata.ts sync` regenerates them with the host
-  manifest, Bun lockfile and README badge. Inject the computed version only
-  in the staged build and verify those mirrors. `just version-check` proves
-  the calculation on a disposable copy.
+  `plugin.json` declares the release number and the build adds the development
+  counter, so a development build reads `<release>-dev.N`. Only an Owner-pushed
+  `vX.Y.Z` tag on `main` can produce a stable build, and that tag must name
+  the declared release number. `plugin.json` is the one source version; the
+  compiler and Standard manifests mirror it, and `bun scripts/metadata.ts sync`
+  regenerates them with the host manifest, Bun lockfile and README badge.
+  Every feature change advances the patch with `just version-bump`. Inject the
+  computed version only in the staged build and verify those mirrors.
+  `just version-check` proves the calculation on a disposable copy.
 - Before pushing a PR branch, run `just workflow-prerun` on the committed
   head. It runs actionlint and the PR verification job through act.
