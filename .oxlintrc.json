@@ -24,5 +24,13 @@
     ],
     "typescript/no-require-imports": "error"
   },
-  "ignorePatterns": ["node_modules", ".git", "plugins/rill/skills/brainstorming/scripts"]
+  "ignorePatterns": ["node_modules", ".git"],
+  "overrides": [
+    {
+      "files": ["plugins/rill/skills/brainstorming/scripts/server.cjs"],
+      "rules": {
+        "typescript/no-require-imports": "off"
+      }
+    }
+  ]
 }

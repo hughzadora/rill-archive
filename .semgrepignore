@@ -1,5 +1,0 @@
-# Rill-adapted upstream sources recorded in the rill-heritage register. The
-# brainstorming visual companion is still an upstream loopback-only server with
-# token and Origin checks; review it at the recorded revision rather than through
-# this repository's scan until #196 replaces it.
-plugins/rill/skills/brainstorming/

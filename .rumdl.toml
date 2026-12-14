@@ -1,9 +1,6 @@
-# Rill-adapted upstream sources recorded in the rill-heritage register. The
-# brainstorming bundle still contains verbatim upstream material (scripts,
-# visual companion), so its prose is excluded from the repository's Markdown
-# rules until #196 rewrites it. grill-me and grilling are Rill-native and are
-# checked normally.
-exclude = ["plugins/rill/skills/brainstorming"]
+# Rill-adapted upstream sources recorded in the rill-heritage register are
+# checked normally; the brainstorming visual companion was rewritten for Rill
+# in #196.
 
 [MD033]
 allowed-elements = ["a", "details", "img", "p", "summary"]

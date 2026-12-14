@@ -1,6 +1,7 @@
 node_modules
 bun.lockb
 .dangerous-fixtures/
+.rill/
 *.log
 *.tgz
 dist/
