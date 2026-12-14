@@ -5,7 +5,7 @@ temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 commit=$(git rev-parse HEAD)
 # The plugin manifest declares the release number; the build adds the counter.
-base=$(bun -e 'console.log(JSON.parse(await Bun.file("plugin.json").text()).version)')
+base=$(git show "$commit:plugin.json" | bun -e 'console.log(JSON.parse(await Bun.stdin.text()).version)')
 version=$(bash scripts/version.sh "$commit")
 if [[ ${GITHUB_REF:-} == refs/tags/* ]]; then
   # A tag event must resolve to the tagged stable version.
