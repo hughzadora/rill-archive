@@ -13,14 +13,6 @@ if [[ ${GITHUB_REF:-} == refs/heads/main || ${GITHUB_REF:-} == refs/tags/* || $(
 fi
 git -C "$source" checkout -q -B "$branch" "$commit"
 git -C "$source" cat-file -e "$commit:GitVersion.yml"
-# Tags from the retired versioning scheme must not seed the calculation. A tag
-# counts only when its tree carries the GitVersion configuration; the project's
-# own tags stay untouched.
-while read -r tag; do
-  if ! git -C "$source" cat-file -e "$tag:GitVersion.yml" 2>/dev/null; then
-    git -C "$source" tag -d "$tag" >/dev/null
-  fi
-done < <(git -C "$source" tag)
 if [[ ${GITHUB_REF:-} != refs/tags/* ]] &&
   grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$(git -C "$source" tag --points-at "$commit")"; then
   # A tagged commit still yields a development build outside a tag event.
