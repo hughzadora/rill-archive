@@ -5,7 +5,6 @@ bun.lockb
 *.log
 *.tgz
 dist/
-.stryker-tmp/
 .turbo/
 /.actrc
 /.secrets
