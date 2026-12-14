@@ -4,6 +4,7 @@ pre-commit:
   commands:
     lint:
       glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+      exclude: "plugins/rill/skills/brainstorming/scripts/**"
       run: bun run oxlint {staged_files}
     format:
       glob: "*.{js,mjs,cjs,ts,tsx,json,jsonc,yml,yaml,md}"

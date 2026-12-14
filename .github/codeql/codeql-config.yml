@@ -1,0 +1,6 @@
+# Vendored upstream sources recorded in the rill-heritage register; kept
+# verbatim, so their findings are reviewed at the recorded revision instead of
+# through this repository's scan. See
+# plugins/rill/skills/rill-heritage/references/register.json.
+paths-ignore:
+  - plugins/rill/skills/brainstorming/scripts
