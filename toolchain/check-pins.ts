@@ -51,3 +51,10 @@ ToolchainSchema.parse({
   compiledDistribution: true,
   pythonSource,
 });
+
+const standard = JSON.parse(readFileSync("packages/standard/package.json", "utf8"));
+const api = JSON.parse(readFileSync("apps/api/package.json", "utf8"));
+requireExact("zod", standard.dependencies.zod);
+if (api.dependencies.zod !== standard.dependencies.zod)
+  throw new Error("API must use the Standard Zod pin");
+for (const name of ["hono", "@hono/zod-openapi"]) requireExact(name, api.dependencies[name]);

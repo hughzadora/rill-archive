@@ -20,7 +20,8 @@ carried out. Operation steps live in
 
 ## Linux verification and version sources
 
-The private root has no release version. Bun discovers `packages/*`.
+The private root has no release version. Bun discovers `packages/*`
+and `apps/*`.
 The plugin version belongs to `plugin.json`. Compiler and Standard each own
 one version in their package manifest. The host manifest and lockfile
 are checked mirrors.
@@ -43,6 +44,14 @@ After changing metadata run `just metadata-sync`, then `just metadata-check`.
 The latter compares without writing; no build hook rewrites source. Sync
 preserves package versions and derives the plugin, marketplace and CLI maps.
 `just pins` checks the actual pinned inventory against the Standard baseline.
+
+`just api` starts the private Bun API on loopback (default port 3000; set
+`PORT` to override) and prints the OpenAPI discovery URL. Under the configured
+prefix, `/health` and `/ready` report liveness and startup readiness. `/metadata`
+returns public identity; `?include=tools` adds the Standard baseline, not local
+dependencies or versions. `/openapi.json` uses relative paths and lists the
+prefix once in `servers`. The contract version belongs to `apps/api/src/app.ts`,
+not to a release unit. The API Zod dependency mirrors the Standard pin.
 
 - `.bun-version` pins Bun for bootstrap and commit-derived packaging. Root
   `packageManager` is a checked mirror for Turbo, not a second authority.

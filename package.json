@@ -3,7 +3,8 @@
   "private": true,
   "description": "An agent engineering workflow shaped by Owner preferences, using upstream pstack and local-first verification.",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "hooks:install": "bun scripts/install-hooks.ts",

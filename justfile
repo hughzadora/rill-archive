@@ -71,6 +71,9 @@ format:
 build:
     bun --bun run turbo run build
 
+api:
+    bun --bun run turbo run dev --filter=@rill/api
+
 metadata-sync: build
     bun run sync:metadata
 

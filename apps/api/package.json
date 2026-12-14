@@ -1,0 +1,16 @@
+{
+  "name": "@rill/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun src/server.ts",
+    "typecheck": "bun --bun run tsrs --noEmit",
+    "test": "bun test ./test"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "1.6.4",
+    "@rill/standard": "workspace:*",
+    "hono": "5.0.3",
+    "zod": "4.6.7"
+  }
+}
