@@ -23,8 +23,10 @@ carried out. Operation steps live in
 The private root has no release version. Bun discovers `packages/*`
 and `apps/*`.
 GitVersion.yml sets the shared target. The plugin, compiler, Standard,
-host manifest and Bun lockfile carry the same `0.0.1-dev.1` source marker.
-The README badge shows this marker. Build versions appear in CI and provenance.
+host manifest and Bun lockfile carry the same source version. `plugin.json`
+holds the plugin's, each package manifest its own; the host manifest,
+Bun lockfile and README badge are derived from them. Build versions appear in
+CI and provenance.
 
 `@rill/standard` exports `createStandard`, `ToolchainSchema`, `mandatoryTools` and
 inferred types. Pass a private root manifest with a description and explicit
