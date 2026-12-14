@@ -63,8 +63,10 @@ for (const branch of git(["branch", "--format", "%(refname:short)"]).split("\n")
   if (!gitOk(["merge-base", "--is-ancestor", branch, base])) continue;
   const occupied = worktrees().some((path) => git(["branch", "--show-current"], path) === branch);
   if (occupied) continue;
+  // The ancestor check above is the guard: `git branch -d` would compare with
+  // HEAD, which is not necessarily the base branch in this checkout.
   try {
-    git(["branch", "-d", branch]);
+    git(["branch", "-D", branch]);
     console.log(`deleted merged branch ${branch}`);
     actions++;
   } catch {
