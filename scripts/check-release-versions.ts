@@ -2,7 +2,6 @@ import { JSON5 } from "bun";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const compiler = "packages/rill-compiler";
 const host = "plugins/rill/.claude-plugin/plugin.json";
 
 function compareVersions(source: string, version: unknown, mirror: string, mirrored: unknown) {
@@ -27,16 +26,18 @@ function checkReleaseVersions(root: string) {
     resolve(root, host),
     JSON.parse(read(host)).version,
   );
-  const compilerManifest = `${compiler}/package.json`;
   const lockfile = JSON5.parse(read("bun.lock")) as {
     workspaces?: Record<string, { version?: unknown }>;
   };
-  compareVersions(
-    compilerManifest,
-    JSON.parse(read(compilerManifest)).version,
-    "bun.lock",
-    lockfile.workspaces?.[compiler]?.version,
-  );
+  for (const workspace of ["packages/rill-compiler", "packages/standard"]) {
+    const manifest = `${workspace}/package.json`;
+    compareVersions(
+      manifest,
+      JSON.parse(read(manifest)).version,
+      "bun.lock",
+      lockfile.workspaces?.[workspace]?.version,
+    );
+  }
 }
 
 try {

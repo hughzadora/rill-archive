@@ -26,7 +26,11 @@ hooks-install:
 commits base head:
     bun --bun run commitlint --from "$1" --to "$2" --verbose
 
-check: toolchain pins lint format-check typecheck architecture deadcode markdown spelling toml python readme-check release-versions test semgrep plugin-validate
+check: toolchain pins build lint format-check typecheck architecture deadcode markdown spelling toml python readme-check release-versions test semgrep plugin-validate
+
+[positional-arguments]
+standard-pack destination: build
+    bun pm --cwd packages/standard pack --ignore-scripts --filename "$(realpath -m "$1")"
 
 readme-build:
     bun packages/rill-compiler/bin/rill-compiler.ts build --config rill-compiler.json
@@ -63,6 +67,9 @@ format-check:
 
 format:
     bun --bun run oxfmt -c oxfmt.json .
+
+build:
+    bun --bun run turbo run build
 
 typecheck:
     bun --bun run tsrs --noEmit

@@ -20,11 +20,18 @@ carried out. Operation steps live in
 
 ## Linux verification and version sources
 
-The private root is not a release unit. Bun discovers `packages/*`; the only
-current package is `rill-compiler`. The plugin is a host bundle, not a JS
-workspace. Its version belongs to `plugin.json`, and the compiler's to its own
-`package.json`. The host manifest and lockfile are checked mirrors. Future
-Standard and API workspaces are separate responsibilities, not empty packages.
+The private root has no release version. Bun discovers `packages/*`.
+The plugin version belongs to `plugin.json`. Compiler and Standard each own
+one version in their package manifest. The host manifest and lockfile
+are checked mirrors.
+
+`@rill/standard` exports `createStandard`, `ToolchainSchema`, `mandatoryTools` and
+inferred types. Pass a private root manifest with a description and explicit
+`appMeta` to the factory. Its frozen `APP_SCHEMA` contains only the description,
+display name, app code and features. Set conditional features to `false` or
+supply the complete feature object. Only API consumers receive path and
+package-specific User-Agent helpers. Storage and pagination enable their own
+helpers independently. Zod 4 owns these contracts.
 
 - `.bun-version` pins Bun for bootstrap and commit-derived packaging. Root
   `packageManager` is a checked mirror for Turbo, not a second authority.
@@ -40,10 +47,11 @@ Standard and API workspaces are separate responsibilities, not empty packages.
 - `just typecheck` runs tsrs for root sources and delegates workspace checks
   to Turbo. `just test` runs repository, hook and sandbox suites, verifies
   oasdiff, then runs the package graph with Semgrep and required OpenAPI
-  comparisons. Only no-emit package typechecks are cached. Tests depend on
-  typechecking and upstream tests and always run. No task is persistent and
-  there are no build outputs: both compiler CLIs and the API export ship as
-  Bun TypeScript. Use tsdown only for compiled distribution packages.
+  comparisons. Turbo caches no-emit typechecks and the Standard tsdown build.
+  `just build` emits ESM and declarations in `packages/standard/dist`.
+  Tests always run, including independent rebuilds, byte comparison with the
+  workspace archive and a clean external Bun install. `just standard-pack <path>`
+  writes that archive. Compiler ships Bun TypeScript.
 - Repository gates include Oxlint, Oxfmt, dependency-cruiser, Knip, rumdl,
   Typos, Tombi (including hidden TOML), and uv-managed Ruff when Python
   files exist. Knip cannot infer the three binaries invoked only by just;
