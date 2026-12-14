@@ -48,7 +48,11 @@ run_case() {
 expect() {
   local name="$1" file="$2" pattern="$3" wanted="$4"
   if [ -n "$only" ] && [ "$only" != "$name" ]; then return 0; fi
-  if grep -qF -- "$pattern" "$file"; then found=1; else found=0; fi
+  # The terminal renders a space as a cursor movement, so the plain-text
+  # capture loses it. Both sides are compared without whitespace.
+  local needle
+  needle=$(printf '%s' "$pattern" | tr -d '[:space:]')
+  if grep -qF -- "$needle" < <(tr -d '[:space:]' <"$file"); then found=1; else found=0; fi
   if [ "$found" -eq "$wanted" ]; then
     printf 'PASS %s: %s %s\n' "$name" "$([ "$wanted" -eq 1 ] && echo contains || echo omits)" "$pattern"
   else
