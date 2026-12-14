@@ -6,7 +6,7 @@ commit=${1:-$(git rev-parse HEAD)}
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 git clone -q --no-hardlinks --no-checkout . "$temp/source"
-branch=test
+branch="test"
 if [[ ${GITHUB_REF:-} == refs/heads/main || ${GITHUB_REF:-} == refs/tags/* || $(git branch --show-current) == main ]]; then
   branch=main
 fi
