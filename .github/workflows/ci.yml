@@ -81,8 +81,9 @@ jobs:
           if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]]; then
             if git cat-file -e "$BASE:release/SHA256SUMS" 2>/dev/null; then
               git show "$BASE:release/SHA256SUMS" > "$RUNNER_TEMP/previous"
-              cmp -n "$(wc -c < "$RUNNER_TEMP/previous")" "$RUNNER_TEMP/previous" release/SHA256SUMS
-              cmp -s "$RUNNER_TEMP/previous" release/SHA256SUMS || printf '%s\n' 'The ledger grew; the new entries must be a stable release.'
+              bun -e 'import { compareLedger } from "./scripts/release-integrity";
+                compareLedger(await Bun.file(process.argv[1]).text(), await Bun.file("release/SHA256SUMS").text());' \
+                "$RUNNER_TEMP/previous"
             fi
           fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"

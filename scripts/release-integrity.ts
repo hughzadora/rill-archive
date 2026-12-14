@@ -15,3 +15,16 @@ export function checksums(text: string) {
 export function verifyAsset(entries: Map<string, string>, name: string, digest: string) {
   if (entries.get(name) !== digest) throw new Error(`Unrecorded or changed artifact: ${name}`);
 }
+
+// The ledger is append-only in what it records: an entry may leave only when
+// its release line retires, and a surviving entry keeps its bytes. Comparing
+// the whole file would refuse a retirement that the release line requires.
+export function compareLedger(previous: string, next: string) {
+  const kept = checksums(previous);
+  const current = checksums(next);
+  for (const [name, digest] of kept) {
+    if (current.has(name) && current.get(name) !== digest) {
+      throw new Error(`The recorded bytes of ${name} changed`);
+    }
+  }
+}
