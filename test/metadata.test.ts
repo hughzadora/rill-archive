@@ -87,6 +87,7 @@ test("Rill pins cannot omit a required Standard tool", () => {
   try {
     for (const dir of ["node_modules", "packages"])
       symlinkSync(resolve(dir), join(root, dir), "dir");
+    writeFileSync(join(root, ".bun-version"), readFileSync(".bun-version"));
     const git = spawnSync("git", ["init", "--quiet"], { cwd: root });
     expect(git.status).toBe(0);
     const manifest = JSON.parse(readFileSync("package.json", "utf8"));
@@ -98,6 +99,28 @@ test("Rill pins cannot omit a required Standard tool", () => {
     });
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("Missing knip");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("bun-types must follow the .bun-version runtime pin", () => {
+  const root = mkdtempSync(join(tmpdir(), "pins-bun-"));
+  try {
+    for (const dir of ["node_modules", "packages"])
+      symlinkSync(resolve(dir), join(root, dir), "dir");
+    writeFileSync(join(root, ".bun-version"), readFileSync(".bun-version"));
+    const git = spawnSync("git", ["init", "--quiet"], { cwd: root });
+    expect(git.status).toBe(0);
+    const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+    manifest.devDependencies["bun-types"] = "0.0.1";
+    writeFileSync(join(root, "package.json"), JSON.stringify(manifest));
+    const result = spawnSync(process.execPath, [resolve("toolchain/check-pins.ts")], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("bun-types must match .bun-version");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
