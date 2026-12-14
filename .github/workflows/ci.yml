@@ -29,10 +29,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Install Bubblewrap
-        if: env.ACT != 'true'
-        run: sudo apt-get update && sudo apt-get install --yes bubblewrap
-
       - name: Read bootstrap versions
         id: pins
         run: |
@@ -65,9 +61,7 @@ jobs:
           tool: just@${{ steps.pins.outputs.just }}
 
       - name: Install frozen workspace and managed Python
-        run: |
-          test -x /usr/bin/bwrap
-          just install
+        run: just install
 
       - name: Lint pull request commits
         if: github.event_name == 'pull_request'

@@ -1,7 +1,7 @@
 # Security Policy
 
 Rill is a Claude Code plugin bundle and a local compiler package. This policy
-covers both, including the eval runner in `evals/`.
+covers both, including the behavioral eval cases under `plugins/rill/evals/`.
 
 ## Report a vulnerability
 
@@ -22,9 +22,10 @@ The `rill-compiler` package builds and checks files on the machine that runs
 it. It has no server, account system, or telemetry, and it adds no network
 calls of its own.
 
-The eval runner executes fixtures in a local [bubblewrap][bubblewrap] sandbox
-with the ambient environment removed. Deterministic fixtures run in `just check`.
-Model-backed runs are separate and use credentials the operator supplies.
+The behavioral evals run through the host's own `claude plugin eval`, which
+scores a case from the tools the model called and the files it wrote. `just check`
+runs no eval; `just evals` is separate, and it uses credentials the operator
+supplies.
 
 ## Network activity
 
@@ -65,11 +66,10 @@ design mockups in your browser. Its threat model:
 ## Scope
 
 This policy covers the plugin bundle under `plugins/rill/`, the
-`rill-compiler` package, and the eval runner. Report vulnerabilities in
+`rill-compiler` package, and its eval cases. Report vulnerabilities in
 Claude Code itself to Anthropic, and in GitHub Actions to GitHub.
 
 Fixes land on the `test` branch and are included in the next published
 release. There is no long-term support branch.
 
 [advisory]: https://github.com/hughzadora/rill/security/advisories/new
-[bubblewrap]: https://github.com/containers/bubblewrap

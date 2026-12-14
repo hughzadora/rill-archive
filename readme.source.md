@@ -153,10 +153,9 @@ Code, run `unset CLAUDE_CONFIG_DIR` in that shell.
 
 Claude Code controls tool permissions and its model connections. The Rill
 plugin supplies skill text and policy and cannot grant itself permissions.
-The compiler builds and checks locally with no server or telemetry, the eval
-runner uses a local Bubblewrap sandbox, and Rill adds no network calls of its
-own. The CI badge and other Shields images load from Shields.io when GitHub
-renders the page.
+The compiler builds and checks locally with no server or telemetry, and Rill
+adds no network calls of its own. The CI badge and other Shields images load
+from Shields.io when GitHub renders the page.
 
 Report vulnerabilities through [GitHub private reporting][security]. The
 [security policy][security-policy] describes the trust model, network
