@@ -14,8 +14,13 @@ case "$tool" in
 esac
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
-mkdir "$temp/download" "$temp/bin"
-curl -fsSL --retry 2 "https://github.com/$asset" -o "$temp/download/tool.tar.gz"
-printf '%s  %s\n' "$checksum" "$temp/download/tool.tar.gz" | sha256sum --check --strict --status
-tar -xzf "$temp/download/tool.tar.gz" -C "$temp/bin" "$tool"
-"$temp/bin/$tool" "$@"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/rill-toolchain/$tool-$version-linux-amd64"
+if [[ $(cat "$cache/.archive-sha256" 2>/dev/null) != "$checksum" ]]; then
+  curl -fsSL --retry 2 "https://github.com/$asset" -o "$temp/tool.tar.gz"
+  printf '%s  %s\n' "$checksum" "$temp/tool.tar.gz" | sha256sum --check --strict --status
+  rm -rf "$cache"
+  mkdir -p "$cache"
+  tar -xzf "$temp/tool.tar.gz" -C "$cache" "$tool"
+  printf '%s\n' "$checksum" > "$cache/.archive-sha256"
+fi
+"$cache/$tool" "$@"

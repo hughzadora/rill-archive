@@ -29,8 +29,6 @@ test("the coordinated candidate preserves the historical archives", async () => 
   );
 });
 
-test("recorded development builds reject different bytes", () => {
-  const archive = "rill-standard-0.1.0-dev.101.tgz";
-  const pins = checksums(`${digest}  ${archive}`);
-  expect(() => verifyAsset(pins, archive, "0".repeat(64))).toThrow("changed");
+test("the ledger records stable releases only", () => {
+  expect(() => checksums(`${digest}  rill-standard-0.1.0-dev.101.tgz`)).toThrow("Invalid");
 });

@@ -194,8 +194,9 @@ by hand, not in `just check`.
 ## Releasing
 
 `main` is the trunk. `test` is the final external review gate. Run `just version`
-in a full clone. PRs simulate the integrated `test` tree. The cutoff in
-`GitVersion.yml` excludes pre-rebuild versions. GitVersion counts commits
+in a full clone. PRs simulate the integrated `test` tree. The calculation ignores
+tags from the retired versioning scheme: a tag seeds it only when its tree
+carries `GitVersion.yml`. GitVersion counts commits
 on the current target, starting at `0.1.0-dev.N`. An optional Owner baseline
 `v0.1.0-dev.100` seeds the counter. After a stable tag the patch target
 advances once. Use `+semver: minor` or `+semver: major` after a baseline tag
@@ -208,8 +209,10 @@ Run `just release-package <full-sha> <new-directory>` to stage and verify
 all three archives. Development builds are disposable. Before a stable tag,
 run `just release-preview <full-sha> <new-directory>` for the proposed stable
 checksums only. Append those three lines to `release/SHA256SUMS` and review
-the diff through `test`. CI compares the previous ledger byte for byte and
-rebuilds the proposed entries. Only a matching `vX.Y.Z` push on `main` history
+the diff through `test`. CI compares the previous ledger byte for byte; a
+grown ledger is expected only for a stable release, and the stable build
+verifies every recorded identity against identical bytes. Only a matching
+`vX.Y.Z` push on `main` history
 can export stable archives. Every recorded identity requires identical bytes.
 Verify `SHA256SUMS` inside the output directory and retain `provenance.json`.
 Use the historical checkout to recover earlier batches. Promotion and

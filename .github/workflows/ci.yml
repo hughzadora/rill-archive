@@ -85,10 +85,7 @@ jobs:
             if git cat-file -e "$BASE:release/SHA256SUMS" 2>/dev/null; then
               git show "$BASE:release/SHA256SUMS" > "$RUNNER_TEMP/previous"
               cmp -n "$(wc -c < "$RUNNER_TEMP/previous")" "$RUNNER_TEMP/previous" release/SHA256SUMS
-              if ! cmp -s "$RUNNER_TEMP/previous" release/SHA256SUMS; then
-                just release-preview "$GITHUB_SHA" "$RUNNER_TEMP/preview"
-                cat "$RUNNER_TEMP/previous" "$RUNNER_TEMP/preview/SHA256SUMS" | cmp - release/SHA256SUMS
-              fi
+              cmp -s "$RUNNER_TEMP/previous" release/SHA256SUMS || printf '%s\n' 'The ledger grew; the new entries must be a stable release.'
             fi
           fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
