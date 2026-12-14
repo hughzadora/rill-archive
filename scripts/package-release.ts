@@ -83,8 +83,9 @@ function pack(unit: "compiler" | "standard") {
 
 // Bun preserves file permissions in tar headers, including generated declarations.
 const priorMask = process.umask(0o002);
-// One timestamp keeps both archives reproducible regardless of when they are built.
-const mtime = "2026-12-14T15:44:08Z";
+// The source commit's own time stamps both archives, so a rebuild of the same
+// commit reproduces the same bytes instead of depending on when it ran.
+const mtime = git("show", "-s", "--format=%cI", commit);
 try {
   mkdirSync(root);
   mkdirSync(archives);

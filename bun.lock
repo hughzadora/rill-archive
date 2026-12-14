@@ -33,7 +33,7 @@
     },
     "packages/rill-compiler": {
       "name": "rill-compiler",
-      "version": "0.0.16",
+      "version": "0.0.17",
       "bin": {
         "rill-compiler": "./bin/rill-compiler.ts",
         "rill-quality": "./bin/rill-quality.ts",
@@ -44,7 +44,7 @@
     },
     "packages/standard": {
       "name": "@rill/standard",
-      "version": "0.0.16",
+      "version": "0.0.17",
       "dependencies": {
         "zod": "4.6.7",
       },
