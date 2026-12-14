@@ -29,6 +29,11 @@ function temporaryRepo(name: string) {
     join(repo, "commitlint.config.mjs"),
     readFileSync(join(ROOT, "commitlint.config.mjs")),
   );
+  mkdirSync(join(repo, "packages/standard"), { recursive: true });
+  writeFileSync(
+    join(repo, "packages/standard/package.json"),
+    readFileSync(join(ROOT, "packages/standard/package.json")),
+  );
   mkdirSync(join(repo, "scripts"), { recursive: true });
   writeFileSync(join(repo, "scripts/install-hooks.ts"), readFileSync(INSTALLER));
   const install = spawnSync(BUN, ["install", "--frozen-lockfile", "--ignore-scripts"], {
@@ -96,6 +101,7 @@ test("a shared hook uses the committing worktree's pinned Lefthook and config", 
         "add",
         "package.json",
         "bun.lock",
+        "packages/standard/package.json",
         "oxfmt.json",
         "lefthook.yml",
         "commitlint.config.mjs",
@@ -125,13 +131,14 @@ test("a shared hook uses the committing worktree's pinned Lefthook and config", 
     expect(git(worktreeA, ["config", "user.email", "test@example.invalid"]).status).toBe(0);
     expect(install(worktreeA).status).toBe(0);
 
-    const aPackage = readdirSync(join(worktreeA, "node_modules")).find(
+    const modules = resolve(realpathSync(join(worktreeA, "node_modules/lefthook")), "..");
+    const aPackage = readdirSync(modules).find(
       (name) =>
         name.startsWith(`lefthook-${process.platform}-`) &&
-        existsSync(join(worktreeA, "node_modules", name, "bin/lefthook")),
+        existsSync(join(modules, name, "bin/lefthook")),
     );
     expect(aPackage).toBeDefined();
-    const aExecutable = join(worktreeA, "node_modules", aPackage!, "bin/lefthook");
+    const aExecutable = join(modules, aPackage!, "bin/lefthook");
     const aBackup = `${aExecutable}.original`;
     renameSync(aExecutable, aBackup);
     writeFileSync(

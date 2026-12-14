@@ -1,0 +1,83 @@
+import { expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { APP_SCHEMA, getUserAgent, getVersion, getApiPath } from "../src/index";
+
+const host = "plugins/rill/.claude-plugin/plugin.json";
+const market = ".claude-plugin/marketplace.json";
+const compiler = "packages/rill-compiler/package.json";
+const standard = "packages/standard/package.json";
+const files = ["package.json", "plugin.json", host, market, compiler, standard];
+
+test("Rill exposes only immutable metadata and resolves versions by unit", () => {
+  expect(Object.isFrozen(APP_SCHEMA.features)).toBe(true);
+  expect(Object.keys(APP_SCHEMA).sort()).toEqual([
+    "appCode",
+    "description",
+    "displayName",
+    "features",
+  ]);
+  expect(getApiPath?.("health")).toBe("/api/health");
+  for (const [unit, file] of [
+    ["compiler", compiler],
+    ["standard", standard],
+    ["plugin", "plugin.json"],
+  ] as const) {
+    const { name, version } = JSON.parse(readFileSync(file, "utf8"));
+    expect(getVersion(unit)).toBe(version);
+    expect(getUserAgent(unit)).toBe(`${name.replace(/^@/, "").replace("/", "-")}/${version}`);
+  }
+});
+
+test("metadata check never writes; sync converges without changing version authorities", () => {
+  const root = mkdtempSync(join(tmpdir(), "metadata-"));
+  const at = (file: string) => join(root, file);
+  const read = (file: string) => readFileSync(at(file), "utf8");
+  const snapshot = () => files.map(read);
+  const run = (mode: string) =>
+    spawnSync(process.execPath, [resolve("scripts/metadata.ts"), mode], {
+      cwd: root,
+      encoding: "utf8",
+    });
+  try {
+    for (const file of [
+      ...files,
+      "packages/rill-compiler/bin/rill-compiler.ts",
+      "packages/rill-compiler/bin/rill-quality.ts",
+    ]) {
+      mkdirSync(dirname(at(file)), { recursive: true });
+      writeFileSync(at(file), readFileSync(file));
+    }
+    const manifest = JSON.parse(read("package.json"));
+    manifest.description = "Updated";
+    writeFileSync(at("package.json"), JSON.stringify(manifest));
+    writeFileSync(at(compiler), JSON.stringify({ ...JSON.parse(read(compiler)), bin: {} }));
+    const before = snapshot();
+    expect(run("check").stderr).toContain("metadata drift");
+    expect(snapshot()).toEqual(before);
+    expect(run("sync").status).toBe(0);
+    const after = snapshot();
+    expect(run("check").status).toBe(0);
+    expect(run("sync").status).toBe(0);
+    expect(snapshot()).toEqual(after);
+    for (const file of ["plugin.json", host])
+      expect(JSON.parse(read(file)).description).toBe("Updated");
+    expect(JSON.parse(read(market)).plugins[0].description).toBe("Updated");
+    expect(Object.keys(JSON.parse(read(compiler)).bin)).toEqual(
+      manifest.appMeta.features.cli.binaries,
+    );
+    for (const file of ["plugin.json", compiler, standard])
+      expect(JSON.parse(read(file)).version).toBe(JSON.parse(before[files.indexOf(file)]).version);
+    rmSync(at("packages/rill-compiler/bin/rill-quality.ts"));
+    expect(run("check").status).not.toBe(0);
+    manifest.appMeta.features.cli = false;
+    manifest.appMeta.features.claudePlugin = false;
+    rmSync(at(host));
+    writeFileSync(at("package.json"), JSON.stringify(manifest));
+    expect(run("check").status).toBe(0);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

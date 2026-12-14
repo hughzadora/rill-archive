@@ -33,6 +33,17 @@ supply the complete feature object. Only API consumers receive path and
 package-specific User-Agent helpers. Storage and pagination enable their own
 helpers independently. Zod 4 owns these contracts.
 
+The root `package.json` owns `appMeta` and the product description. The exact
+workspace Standard comes from the same commit and its checked lockfile entry.
+`src/manifest.ts` ingests manifests; use `src/index.ts` for `APP_SCHEMA`, API
+paths and release-unit-specific versions and User-Agents. Oxlint rejects
+static, dynamic and CommonJS imports of package manifests.
+
+After changing metadata run `just metadata-sync`, then `just metadata-check`.
+The latter compares without writing; no build hook rewrites source. Sync
+preserves package versions and derives the plugin, marketplace and CLI maps.
+`just pins` checks the actual pinned inventory against the Standard baseline.
+
 - `.bun-version` pins Bun for bootstrap and commit-derived packaging. Root
   `packageManager` is a checked mirror for Turbo, not a second authority.
   Root `package.json` pins JS tools with exact devDependencies. Bun installs
