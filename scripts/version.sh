@@ -1,24 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Calculate the build version from the full history in a disposable copy.
 commit=${1:-$(git rev-parse HEAD)}
 [[ $commit =~ ^[a-f0-9]{40}$ && $(git rev-parse --is-shallow-repository) == false ]]
-# Keep build-server branch normalization and linked worktree metadata out of the calculation.
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
-git clone -q --no-hardlinks --no-checkout . "$temp/source"
+source="$temp/source"
+git clone -q --no-hardlinks --no-checkout . "$source"
 branch="test"
 if [[ ${GITHUB_REF:-} == refs/heads/main || ${GITHUB_REF:-} == refs/tags/* || $(git branch --show-current) == main ]]; then
-  branch=main
+  branch="main"
 fi
-git -C "$temp/source" checkout -q -B "$branch" "$commit"
-if [[ ${GITHUB_REF:-} != refs/tags/* ]] && grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$(git tag --points-at "$commit")"; then
+git -C "$source" checkout -q -B "$branch" "$commit"
+if [[ ${GITHUB_REF:-} != refs/tags/* ]] &&
+  grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$(git -C "$source" tag --points-at "$commit")"; then
+  # A tagged commit still yields a development build outside a tag event.
   bun -e 'const file = Bun.file(process.argv[1]);
     const config = Bun.YAML.parse(await file.text());
-    config.branches[process.argv[2]]["prevent-increment"] = {"when-current-commit-tagged": false};
-    await Bun.write(file, JSON.stringify(config));' "$temp/source/GitVersion.yml" "$branch"
+    config.branches[process.argv[2]]["prevent-increment"] = { "when-current-commit-tagged": false };
+    await Bun.write(file, JSON.stringify(config));' "$source/GitVersion.yml" "$branch"
 fi
-version=$(env -u GITHUB_ACTIONS bash toolchain/run-tool.sh gitversion "$temp/source" /nonormalize /nofetch /showvariable SemVer)
+version=$(env -u GITHUB_ACTIONS bash toolchain/run-tool.sh gitversion "$source" /nonormalize /nofetch /showvariable SemVer)
 if [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+  # Only an Owner-pushed stable tag on the trunk can carry a stable version.
   [[ ${GITHUB_REF:-} == "refs/tags/v$version" && ${GITHUB_EVENT_NAME:-} == push ]]
   [[ $(git rev-parse "refs/tags/v$version^{commit}") == "$commit" ]]
   git merge-base --is-ancestor "$commit" refs/remotes/origin/main
