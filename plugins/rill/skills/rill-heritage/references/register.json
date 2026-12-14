@@ -28,9 +28,9 @@
       "id": "superpowers-brainstorming",
       "name": "superpowers brainstorming",
       "category": "skill",
-      "relation": "redistributed",
+      "relation": "adapted",
       "status": "active",
-      "purpose": "Bundled verbatim as plugins/rill/skills/brainstorming so design conversations are available inside Rill. The only edit redirects the generated design document to docs/specs/. The closing handoff still names the separately installed superpowers:writing-plans skill.",
+      "purpose": "Bundled as plugins/rill/skills/brainstorming so design conversations are available inside Rill. Rill redirects the design document to docs/specs/ and replaces the upstream closing handoff to superpowers:writing-plans with a Rill-native plan: approved design, phased plan, GitHub issues with native dependencies, and one native Todo task per in-flight issue. The Visual Companion and its scripts still carry upstream paths and branding; their Rill rewrite is tracked separately in #196.",
       "source": {
         "url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/brainstorming",
         "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
@@ -42,15 +42,15 @@
       },
       "integration": ["plugins/rill/skills/brainstorming"],
       "version_source": "The reviewed source.revision in this register; Rill does not install or select a superpowers version.",
-      "follow_up": "Update this entry, the bundled files, the notice, and the vendored-path exclusions in .prettierignore, .oxlintrc.json, .rumdl.toml, and .semgrepignore together when the adopted source, license, or integration changes."
+      "follow_up": "Update this entry, the bundled files, the notice, and the vendored-path exclusions in .prettierignore, .oxlintrc.json, .rumdl.toml, and .semgrepignore together when the adopted source, license, or integration changes. Remove the remaining .superpowers paths and branding references when #196 lands."
     },
     {
       "id": "mattpocock-grill-me",
       "name": "grill-me and grilling",
       "category": "skill",
-      "relation": "redistributed",
+      "relation": "adapted",
       "status": "active",
-      "purpose": "Bundled verbatim as plugins/rill/skills/grill-me and plugins/rill/skills/grilling; grilling is the interview skill that grill-me invokes.",
+      "purpose": "Bundled as plugins/rill/skills/grill-me and plugins/rill/skills/grilling. Rill replaces the upstream Markdown Q1/Q2 questionnaire with the native AskUserQuestion interaction profile: facts and routine technical choices are agent-owned, only material decisions reach the Owner, and direct grill-me and grilling invocations obey the same profile.",
       "source": {
         "url": "https://github.com/mattpocock/skills/tree/dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf/skills/productivity",
         "revision": "dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf",
@@ -62,7 +62,7 @@
       },
       "integration": ["plugins/rill/skills/grill-me", "plugins/rill/skills/grilling"],
       "version_source": "The reviewed source.revision in this register; Rill does not install or select a mattpocock/skills version.",
-      "follow_up": "Update this entry, the bundled files, the notice, and the vendored-path exclusions in .prettierignore, .oxlintrc.json, .rumdl.toml, and .semgrepignore together when the adopted source, license, or integration changes."
+      "follow_up": "Update this entry, the bundled files, and the notice together when the adopted source, license, or integration changes. The skills are no longer verbatim copies; review any upstream revision against the Rill interaction profile before adopting it."
     }
   ]
 }

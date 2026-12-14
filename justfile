@@ -42,6 +42,12 @@ readme-check:
 eval input:
     bun evals/runner/run.ts "$1"
 
+# Interactive pty smoke test for the Rill workflow. Needs a signed-in account,
+# so it is never part of check. Pass a case name to run just that case.
+[positional-arguments]
+smoke case="":
+    bash scripts/smoke-workflow.sh "{{case}}"
+
 test: build
     #!/usr/bin/env bash
     set -euo pipefail

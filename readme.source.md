@@ -69,10 +69,17 @@ and give the agent a small, verifiable task.
 
 ## How it works
 
-Rill's [skill][skill] reads the repository instructions and owning issue,
-then guides the agent through scoping, implementation, verification, and
-delivery. The [Claude Code adapter][adapter] uses the host's native tools
-for questions, progress tracking, and independent review when available.
+Rill's [skill][skill] turns an intent into an approved design before
+non-trivial work starts. It classifies the request, inspects the repository
+before asking anything, clarifies the intent, grills the design, and presents
+the viable approaches with one recommendation. Non-trivial implementation waits
+for explicit design approval, then the approved design becomes a spec, a
+phased plan, GitHub issues with native dependencies, and one native Todo task
+per in-flight issue. Trivial bounded changes skip the discovery steps.
+
+The [Claude Code adapter][adapter] uses the host's native tools for material
+questions, progress tracking, and independent review when available. Routine
+facts and technical choices stay with the agent.
 
 <details>
 <summary>Policy and verification</summary>
