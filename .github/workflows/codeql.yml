@@ -22,16 +22,10 @@ on:
     # Checks on the task PR head do not report on the merge commit that lands
     # on `test`; analyze both permanent branch tips as promotion candidates.
     branches: [main, test]
+    # Markdown carries no analysable code, and the generated README is no
+    # exception. Every other path this repository has is analysed.
     paths-ignore:
-      - "docs/**"
-      - "assets/**"
-      - "examples/**"
-      - "**/*.png"
-      - ".agents/**"
-      - "skills/**"
       - "**.md"
-      - "!README.md"
-      - "!packages/rill-compiler/README.md"
   schedule:
     # Weekly, at a semi-random minute, as GitHub's own guidance recommends, so
     # this repository's run does not collide with the hourly rush.
