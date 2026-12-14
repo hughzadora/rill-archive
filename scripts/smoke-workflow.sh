@@ -11,7 +11,7 @@
 # the output in the owning issue.
 set -euo pipefail
 
-plugin="$(cd "$(dirname "$0")/.." && pwd)/plugins/rill"
+plugin="$(cd "$(dirname "$0")/.." && pwd)/$(bun src/layout.ts plugin_dir)"
 root="$(mktemp -d)"
 failures=0
 only="${1:-}"
