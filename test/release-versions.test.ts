@@ -24,7 +24,12 @@ function fixture(rootVersion: string | undefined, hostVersion: string | undefine
   writeFileSync(join(hostDirectory, "plugin.json"), JSON.stringify(hostManifest));
   mkdirSync(join(root, compiler), { recursive: true });
   writeFileSync(join(root, compiler, "package.json"), '{"version":"0.9.0"}');
-  writeFileSync(join(root, "bun.lock"), `{workspaces:{"${compiler}":{version:"0.9.0",},},}`);
+  mkdirSync(join(root, "packages/standard"));
+  writeFileSync(join(root, "packages/standard/package.json"), '{"version":"0.2.0"}');
+  writeFileSync(
+    join(root, "bun.lock"),
+    `{workspaces:{"${compiler}":{version:"0.9.0",},"packages/standard":{version:"0.2.0"}}}`,
+  );
   return root;
 }
 
@@ -91,5 +96,17 @@ test("plugin version gate rejects missing versions and names the affected manife
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  }
+});
+
+test("Standard version must match its own lockfile entry", () => {
+  const root = fixture("1.2.3", "1.2.3");
+  try {
+    writeFileSync(join(root, "packages/standard/package.json"), '{"version":"0.2.1"}');
+    const result = runCheck(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("packages/standard/package.json (0.2.1) and bun.lock (0.2.0)");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

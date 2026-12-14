@@ -102,6 +102,7 @@ behavior.
   enforcement code; CI and `just` read that source rather than duplicating
   versions.
 - Each release unit has exactly one version authority: the plugin is the root
-  `plugin.json`, the compiler is `packages/rill-compiler/package.json`. Host
+  `plugin.json`, the compiler is `packages/rill-compiler/package.json`, and
+  Standard is `packages/standard/package.json`. Host
   manifests and lockfiles are regenerated mirrors, verified behaviorally in CI
   by `scripts/check-release-versions.ts`.

@@ -3,13 +3,17 @@
   "globalDependencies": ["tsconfig.json", "package.json"],
   "tasks": {
     "typecheck": {
-      "dependsOn": ["^typecheck"],
+      "dependsOn": ["^typecheck", "^build"],
       "outputs": []
     },
     "test": {
-      "dependsOn": ["typecheck", "^test"],
+      "dependsOn": ["typecheck", "^test", "build"],
       "cache": false,
       "passThroughEnv": ["RILL_REQUIRE_OASDIFF"]
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
     }
   }
 }

@@ -26,6 +26,10 @@
       "entry": ["bin/*.ts"],
       "project": ["bin/**/*.ts", "src/**/*.ts", "test/**/*.ts"],
       "ignoreBinaries": ["oasdiff"]
+    },
+    "packages/standard": {
+      "entry": ["src/index.ts", "test/**/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
     }
   }
 }
