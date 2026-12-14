@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v17.12.0/schemas/config.json",
+  "bootstrap-sha": "ec1e8e098fee3c5b79a5ac6f049f3a0cf54b39d3",
+  "bump-minor-pre-major": true,
+  "include-component-in-tag": true,
+  "separate-pull-requests": false,
+  "skip-github-release": true,
+  "packages": {
+    "plugins/rill": {
+      "component": "rill",
+      "release-type": "simple",
+      "extra-files": [
+        { "type": "json", "path": "/plugin.json", "jsonpath": "$.version" },
+        { "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }
+      ]
+    },
+    "packages/rill-compiler": {
+      "component": "rill-compiler",
+      "release-type": "node"
+    }
+  }
+}

@@ -2,7 +2,12 @@
   "$schema": "https://unpkg.com/knip@6.56.0/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["src/index.ts", "scripts/check-plugin-version.ts"],
+      "entry": [
+        "src/index.ts",
+        "scripts/check-release-versions.ts",
+        "scripts/prepare-release.ts",
+        "scripts/package-release.ts"
+      ],
       "project": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"]
     },
     "packages/rill-compiler": {
