@@ -27,7 +27,9 @@ for (const [name, version] of packages) {
   console.log(`${name} ${version}`);
 }
 
-const quality = JSON.parse(readFileSync("packages/rill-compiler/quality/versions.json", "utf8"));
+const quality = JSON.parse(
+  readFileSync("packages/rill-compiler/quality/versions.json", "utf8"),
+) as Record<string, string>;
 for (const [name, version] of Object.entries(versions)) {
   if (Object.hasOwn(quality, name)) throw new Error(`Duplicate tool pin: ${name}`);
   if (name.endsWith("-sha256")) {
