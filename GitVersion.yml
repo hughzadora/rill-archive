@@ -1,0 +1,18 @@
+workflow: GitHubFlow/v1
+mode: ContinuousDelivery
+next-version: 0.1.0
+# Exclude releases before the Stage 2 history boundary.
+ignore:
+  commits-before: 2026-12-13T16:00:00Z
+branches:
+  main:
+    regex: ^main$
+    label: dev
+    increment: Patch
+    mode: ContinuousDelivery
+  test:
+    regex: ^test$
+    label: dev
+    increment: Patch
+    source-branches: [main]
+    mode: ContinuousDelivery

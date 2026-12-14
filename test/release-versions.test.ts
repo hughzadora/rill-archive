@@ -23,12 +23,12 @@ function fixture(rootVersion: string | undefined, hostVersion: string | undefine
   writeFileSync(join(root, "plugin.json"), JSON.stringify(rootManifest));
   writeFileSync(join(hostDirectory, "plugin.json"), JSON.stringify(hostManifest));
   mkdirSync(join(root, compiler), { recursive: true });
-  writeFileSync(join(root, compiler, "package.json"), '{"version":"0.9.0"}');
+  writeFileSync(join(root, compiler, "package.json"), '{"version":"1.2.3"}');
   mkdirSync(join(root, "packages/standard"));
-  writeFileSync(join(root, "packages/standard/package.json"), '{"version":"0.0.100"}');
+  writeFileSync(join(root, "packages/standard/package.json"), '{"version":"1.2.3"}');
   writeFileSync(
     join(root, "bun.lock"),
-    `{workspaces:{"${compiler}":{version:"0.9.0",},"packages/standard":{version:"0.0.100"}}}`,
+    `{workspaces:{"${compiler}":{version:"1.2.3",},"packages/standard":{version:"1.2.3"}}}`,
   );
   return root;
 }
@@ -37,7 +37,7 @@ function runCheck(root: string) {
   return spawnSync(BUN, [CHECK], { cwd: root, encoding: "utf8" });
 }
 
-test("the version gate accepts different versions for independently released units", () => {
+test("the version gate accepts one shared version", () => {
   const root = fixture("1.2.3", "1.2.3");
   try {
     const result = runCheck(root);
@@ -54,7 +54,7 @@ test("the version gate rejects a stale Bun workspace version", () => {
     writeFileSync(join(root, compiler, "package.json"), '{"version":"0.9.1"}');
     const result = runCheck(root);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain(`${compiler}/package.json (0.9.1) and bun.lock (0.9.0)`);
+    expect(result.stderr).toContain(`${compiler}/package.json (0.9.1) and bun.lock (1.2.3)`);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -106,8 +106,19 @@ test("Standard version must match its own lockfile entry", () => {
     const result = runCheck(root);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      "packages/standard/package.json (0.0.101) and bun.lock (0.0.100)",
+      "packages/standard/package.json (0.0.101) and bun.lock (1.2.3)",
     );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("matching plugin mirrors cannot diverge from both packages", () => {
+  const root = fixture("1.2.4", "1.2.4");
+  try {
+    const result = runCheck(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Version mismatch");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

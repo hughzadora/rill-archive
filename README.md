@@ -9,7 +9,7 @@
 <p align="center">A Claude Code skill for scoping, verifying, and delivering software changes.</p>
 
 <p align="center">
-<a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.8.3-blue" alt="Version 0.8.3" /></a> <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/ci.yml" alt="ci.yml status" /></a>
+<a href="https://github.com/hughzadora/rill/releases"><img src="https://img.shields.io/badge/version-0.1.0--dev.0-blue" alt="Version 0.1.0-dev.0" /></a> <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT" /></a> <a href="https://github.com/hughzadora/rill/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hughzadora/rill/ci.yml" alt="ci.yml status" /></a>
 </p>
 
 [Why Rill](#why-rill) · [Install](#install) · [Try it](#try-it) ·
@@ -101,6 +101,9 @@ results in the owning issue or PR.
 | [pstack][pstack]          | Upstream engineering guidance. Install it separately if you want to use its skills.                                         |
 | [Rill Starter][starter]   | A separate web starter template built on TanStack Start and Turborepo.                                                      |
 | [rill-compiler][compiler] | Builds and checks READMEs from Markdown. Its tarball also provides `rill-quality` for repository scans and contract checks. |
+
+GitVersion assigns one version to the plugin, compiler and Standard. Run
+`just version` for the development build. Stable builds require an Owner tag.
 
 Download versioned compiler tarballs and their checksums from
 [GitHub Releases][releases].

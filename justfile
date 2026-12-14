@@ -26,7 +26,7 @@ hooks-install:
 commits base head:
     bun --bun run commitlint --from "$1" --to "$2" --verbose
 
-check: toolchain build pins metadata-check lint shell secrets editorconfig format-check typecheck architecture deadcode markdown spelling toml python readme-check release-versions test semgrep plugin-validate
+check: toolchain workflow-lint build pins metadata-check lint shell secrets editorconfig format-check typecheck architecture deadcode markdown spelling toml python readme-check release-versions test semgrep plugin-validate
 
 [positional-arguments]
 standard-pack destination: build
@@ -99,9 +99,18 @@ deadcode:
 release-versions:
     bun scripts/check-release-versions.ts
 
+workflow-lint:
+    bash toolchain/run-tool.sh actionlint
+
+workflow-prerun: workflow-lint
+    bash scripts/prerun.sh
+
+version:
+    bash scripts/version.sh
+
 [positional-arguments]
-release-prepare destination:
-    bun scripts/prepare-release.ts "$1"
+release-preview commit destination:
+    bun scripts/package-release.ts "$1" "$2" --preview
 
 [positional-arguments]
 release-package commit destination:

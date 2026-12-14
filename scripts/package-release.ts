@@ -8,7 +8,7 @@ import { checksums, verifyAsset } from "./release-integrity";
 const compiler = "packages/rill-compiler";
 const standard = "packages/standard";
 const plugin = "plugins/rill";
-const [source, output] = process.argv.slice(2);
+const [source, output, mode] = process.argv.slice(2);
 if (!/^[0-9a-f]{40}$/.test(source ?? "") || !output) {
   throw new Error("Usage: just release-package <full-source-commit> <new-directory>");
 }
@@ -23,6 +23,12 @@ const expectedBun = git("show", `${commit}:.bun-version`);
 if (Bun.version !== expectedBun) throw new Error(`Expected Bun ${expectedBun}, got ${Bun.version}`);
 const tree = git("rev-parse", `${commit}^{tree}`);
 const pins = checksums(git("show", `${commit}:release/SHA256SUMS`));
+const calculated = execFileSync("bash", ["scripts/version.sh", commit], {
+  encoding: "utf8",
+}).trim();
+const preview = mode === "--preview";
+if (preview && !calculated.includes("-dev.")) throw new Error("Expected a development build");
+const version = preview ? calculated.split("-")[0] : calculated;
 const destination = resolve(output);
 const stage = mkdtempSync(join(tmpdir(), "rill-release-"));
 const archives = join(stage, "archives");
@@ -34,7 +40,7 @@ function bun(cwd: string, ...args: string[]) {
 
 function manifest(path: string) {
   const data = JSON.parse(readFileSync(join(root, path), "utf8"));
-  if (typeof data.version !== "string" || !/^\d+\.\d+\.\d+$/.test(data.version)) {
+  if (typeof data.version !== "string" || data.version !== version) {
     throw new Error(`Invalid release version in ${path}`);
   }
   return data;
@@ -45,7 +51,7 @@ function asset(component: string, version: string) {
   const sha256 = createHash("sha256")
     .update(readFileSync(join(archives, name)))
     .digest("hex");
-  verifyAsset(pins, name, sha256);
+  if ((!preview && !version.includes("-dev.")) || pins.has(name)) verifyAsset(pins, name, sha256);
   return { name, version, sha256, commit };
 }
 
@@ -73,17 +79,38 @@ try {
   execFileSync("tar", ["-xpf", "-", "-C", root], {
     input: execFileSync("git", [...archive, tree], { maxBuffer: 64 * 1024 * 1024 }),
   });
+  for (const path of [
+    "plugin.json",
+    `${plugin}/.claude-plugin/plugin.json`,
+    `${compiler}/package.json`,
+    `${standard}/package.json`,
+  ]) {
+    const file = join(root, path);
+    const data = JSON.parse(readFileSync(file, "utf8"));
+    data.version = version;
+    writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
+  }
+  const lock = join(root, "bun.lock");
+  const data = Bun.JSON5.parse(readFileSync(lock, "utf8")) as {
+    workspaces: Record<string, { version: string }>;
+  };
+  for (const path of [compiler, standard]) data.workspaces[path].version = version;
+  writeFileSync(lock, JSON.stringify(data, null, 2) + "\n");
   bun(root, "install", "--frozen-lockfile", "--ignore-scripts");
   bun(root, "scripts/check-release-versions.ts");
   bun(join(root, standard), "run", "build");
-  const { version } = manifest("plugin.json");
+  manifest("plugin.json");
   const { repository } = manifest(`${compiler}/package.json`);
-  execFileSync("git", [
-    ...archive,
-    "--format=tar.gz",
-    "-o",
+  execFileSync("tar", [
+    "--sort=name",
+    "--mtime=2026-12-14T15:44:08Z",
+    "--owner=0",
+    "--group=0",
+    "--numeric-owner",
+    "-czf",
     join(archives, `rill-${version}.tgz`),
-    tree,
+    "-C",
+    root,
     "plugin.json",
     ".claude-plugin",
     plugin,
@@ -94,14 +121,19 @@ try {
     pack(standard, "rill-standard"),
   ];
   mkdirSync(destination);
-  for (const { name } of assets) copyFileSync(join(archives, name), join(destination, name));
+  if (!preview)
+    for (const { name } of assets) copyFileSync(join(archives, name), join(destination, name));
   writeFileSync(
     join(destination, "SHA256SUMS"),
     assets.map(({ name, sha256 }) => `${sha256}  ${name}\n`).join(""),
   );
   writeFileSync(
     join(destination, "provenance.json"),
-    JSON.stringify({ repository, commit, tree, bun: Bun.version, assets }, null, 2) + "\n",
+    JSON.stringify(
+      { repository, commit, tree, calculated, preview, bun: Bun.version, assets },
+      null,
+      2,
+    ) + "\n",
   );
   console.log(`Packaged ${commit} in ${destination}`);
 } finally {
