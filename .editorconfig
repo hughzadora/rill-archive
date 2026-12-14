@@ -1,0 +1,28 @@
+# Base formatting contract for every file in the repository. Precise tools
+# (Oxfmt, rumdl, tombi) may override these values in their own configuration;
+# this file guarantees the uniform baseline for everything they do not cover.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{js,ts,mjs,cjs,jsx,tsx,json,jsonc,toml,yml,yaml,md}]
+indent_style = space
+indent_size = 2
+
+# Markdown lists indent continuation lines to align with their marker
+# ("1. " is three columns), which is not a multiple of the base indent.
+[*.md]
+indent_size = tab
+tab_width = 2
+ij_continuation_indent_size = 2
+
+[Makefile]
+indent_style = tab
+
+[*.py]
+indent_style = space
+indent_size = 4

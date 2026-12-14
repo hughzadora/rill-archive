@@ -55,8 +55,10 @@ not to a release unit. The API Zod dependency mirrors the Standard pin.
 
 `just secrets` runs pinned Gitleaks over Git history and the work tree with
 redacted output and fails on any finding. `just shell` runs pinned ShellCheck
-over tracked and unignored shell scripts. Both download checksum-verified
-official Linux archives through the same entry point CI uses. New packages
+over tracked and unignored shell scripts. `just editorconfig` verifies every
+tracked file against the mandatory `.editorconfig` baseline with pinned
+editorconfig-checker. Each downloads checksum-verified official Linux
+archives through the same entry point CI uses. New packages
 start at `0.0.100` and development increments the patch digit only.
 
 - `.bun-version` pins Bun for bootstrap and commit-derived packaging. Root
