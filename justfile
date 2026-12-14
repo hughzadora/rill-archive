@@ -26,7 +26,7 @@ hooks-install:
 commits base head:
     bun --bun run commitlint --from "$1" --to "$2" --verbose
 
-check: toolchain build pins metadata-check lint format-check typecheck architecture deadcode markdown spelling toml python readme-check release-versions test semgrep plugin-validate
+check: toolchain build pins metadata-check lint shell secrets format-check typecheck architecture deadcode markdown spelling toml python readme-check release-versions test semgrep plugin-validate
 
 [positional-arguments]
 standard-pack destination: build
@@ -117,6 +117,52 @@ python:
     git ls-files -z --cached --others --exclude-standard -- '*.py' '*.pyi' '*.pyw' '*.ipynb' | xargs -0 -r uv tool run --from "ruff==$(bun toolchain/version.ts ruff)" ruff check --
 
 semgrep: semgrep-custom semgrep-public
+
+secrets: secrets-gitleaks
+
+[positional-arguments]
+secrets-gitleaks:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    temp="$(mktemp -d)"; trap 'rm -rf "$temp"' EXIT
+    asset="gitleaks_$(bun toolchain/version.ts gitleaks)_linux_x64.tar.gz"
+    curl --fail --silent --show-error --location "https://github.com/gitleaks/gitleaks/releases/download/v$(bun toolchain/version.ts gitleaks)/$asset" --output "$temp/$asset"
+    printf '%s  %s\n' "$(bun toolchain/version.ts gitleaks-linux-amd64-sha256)" "$temp/$asset" | sha256sum --check --strict
+    tar -xzf "$temp/$asset" -C "$temp" gitleaks
+    set +e
+    "$temp/gitleaks" git --redact --report-path "$temp/report-git.json" --exit-code 1 . > /dev/null
+    git_status=$?
+    "$temp/gitleaks" dir --redact --report-path "$temp/report-dir.json" --exit-code 1 . > /dev/null
+    dir_status=$?
+    set -e
+    failed=0
+    for report in "$temp/report-git.json" "$temp/report-dir.json"; do
+      count="$(jq 'length' "$report")"
+      if [ "$count" -gt 0 ]; then
+        jq -r --arg gate "$(basename "$report" .json)" '.[] | "\($gate): \(.RuleID) at \(.File):\(.StartLine) (secret redacted)"' "$report"
+        failed=1
+      fi
+    done
+    if [ "$git_status" -ne 0 ] || [ "$dir_status" -ne 0 ] || [ "$failed" -ne 0 ]; then
+      exit 1
+    fi
+
+shell:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    temp="$(mktemp -d)"; trap 'rm -rf "$temp"' EXIT
+    asset="shellcheck-v$(bun toolchain/version.ts shellcheck).linux.x86_64.tar.xz"
+    curl --fail --silent --show-error --location "https://github.com/koalaman/shellcheck/releases/download/v$(bun toolchain/version.ts shellcheck)/$asset" --output "$temp/archive.tar.xz"
+    printf '%s  %s\n' "$(bun toolchain/version.ts shellcheck-linux-amd64-sha256)" "$temp/archive.tar.xz" | sha256sum --check --strict
+    tar -xJf "$temp/archive.tar.xz" -C "$temp"
+    "$temp/shellcheck-v$(bun toolchain/version.ts shellcheck)/shellcheck" --version
+    git ls-files -z --cached --others --exclude-standard -- '*.sh' '*.bash' > "$temp/scripts.list"
+    mapfile -d '' scripts < "$temp/scripts.list"
+    if [ "${#scripts[@]}" -eq 0 ]; then
+      echo "shellcheck: no shell scripts to check"
+    else
+      "$temp/shellcheck-v$(bun toolchain/version.ts shellcheck)/shellcheck" --severity=style "${scripts[@]}"
+    fi
 
 semgrep-custom:
     uv run --no-project --with "semgrep==$(bun toolchain/version.ts semgrep)" bun packages/rill-compiler/bin/rill-quality.ts rules --root . --exclude plugins/rill/skills/brainstorming

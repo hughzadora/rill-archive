@@ -45,7 +45,7 @@
     },
     "packages/standard": {
       "name": "@rill/standard",
-      "version": "0.1.0",
+      "version": "0.0.100",
       "dependencies": {
         "zod": "4.6.7",
       },

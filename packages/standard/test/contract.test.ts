@@ -115,7 +115,7 @@ test("the baseline is extensible and every required tool is enforced", () => {
     compiledDistribution: false,
     pythonSource: false,
   };
-  expect(mandatoryTools).toHaveLength(15);
+  expect(mandatoryTools).toHaveLength(17);
   expect(ToolchainSchema.parse(base)).toEqual(base);
   for (const name of mandatoryTools) {
     expect(() =>

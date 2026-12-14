@@ -16,6 +16,8 @@ export const mandatoryTools = Object.freeze([
   "tsrs",
   "oxlint",
   "oxfmt",
+  "gitleaks",
+  "shellcheck",
 ] as const);
 
 export const ToolchainSchema = z
