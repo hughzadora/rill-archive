@@ -25,18 +25,14 @@ function tempDir(): string {
 
 // Start the server with BRAINSTORM_DIR pointed at a fresh temp directory and
 // resolve once the server-started JSON line names the bound port and token.
-async function startServer(
-  env: Record<string, string> = {},
-  cmd: string[] = ["node", SERVER],
-): Promise<Started> {
+async function startServer(): Promise<Started> {
   const sessionDir = tempDir();
   const proc = Bun.spawn({
-    cmd,
+    cmd: [process.execPath, SERVER],
     env: {
       ...process.env,
       BRAINSTORM_DIR: sessionDir,
       BRAINSTORM_LIFECYCLE_CHECK_MS: "60000",
-      ...env,
     },
     stdout: "pipe",
     stderr: "pipe",
@@ -66,21 +62,22 @@ async function startServer(
     if (chunk.done) break;
   }
   proc.kill();
-  throw new Error(`server did not start; stdout: ${buffer}`);
+  rmSync(sessionDir, { recursive: true, force: true });
+  throw new Error(`server did not start (exit ${await proc.exited})`);
 }
 
 describe("visual companion server", () => {
-  const dirs: string[] = [];
   let main: Started;
 
   beforeAll(async () => {
     main = await startServer();
-    dirs.push(main.sessionDir);
   });
 
-  afterAll(() => {
-    for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
-    if (main) main.proc.kill();
+  afterAll(async () => {
+    if (!main) return;
+    main.proc.kill("SIGTERM");
+    await main.proc.exited;
+    rmSync(main.sessionDir, { recursive: true, force: true });
   });
 
   test("rejects HTTP requests without the session key", async () => {
@@ -171,7 +168,7 @@ describe("visual companion server", () => {
         `Host: 127.0.0.1:${main.port}\r\n` +
         `Upgrade: websocket\r\n` +
         `Connection: Upgrade\r\n` +
-        `Sec-WebSocket-Key: Buffer.from("rill-ws-handshake").toString("base64")\r\n` +
+        `Sec-WebSocket-Key: ${Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64")}\r\n` +
         `Sec-WebSocket-Version: 13\r\n` +
         `Origin: http://evil.example\r\n` +
         `\r\n`,
@@ -180,14 +177,17 @@ describe("visual companion server", () => {
     conn.end();
     expect(response).not.toContain("101 Switching Protocols");
   });
+});
 
-  test("stops cleanly on SIGTERM", async () => {
-    const started = await startServer();
-    dirs.push(started.sessionDir);
-    started.proc.kill();
-    const code = await started.proc.exited;
-    expect(code).not.toBe(0); // terminated by signal, not a crash-free exit
-  });
+test("stops cleanly on SIGTERM", async () => {
+  const started = await startServer();
+  try {
+    started.proc.kill("SIGTERM");
+    await started.proc.exited;
+    expect(started.proc.signalCode).toBe("SIGTERM");
+  } finally {
+    rmSync(started.sessionDir, { recursive: true, force: true });
+  }
 });
 
 describe("start-server.sh gates", () => {
