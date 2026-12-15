@@ -102,3 +102,20 @@ test("the fixture headers have the expected commitlint result", () => {
   expect(invalid.error).toBeUndefined();
   expect(invalid.status).not.toBe(0);
 });
+
+test("the policy exempts pre-policy history without exempting new messages", () => {
+  const lint = (message: string) =>
+    spawnSync(process.execPath, ["--bun", "run", "commitlint"], {
+      cwd: ROOT,
+      input: message,
+      encoding: "utf8",
+    });
+  // The pre-policy message that blocked the promotion range is exempt.
+  const historical = git(ROOT, ["log", "-1", "--format=%B", "40371b6"]);
+  expect(historical.status).toBe(0);
+  expect(lint(historical.stdout).status).toBe(0);
+  // A message that was never authored before the policy is still refused.
+  const fresh = lint("not conventional\n");
+  expect(fresh.status).not.toBe(0);
+  expect(fresh.stdout + fresh.stderr).toContain("type-empty");
+});
