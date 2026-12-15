@@ -144,6 +144,11 @@ just tidy                    # sweep every landed branch and worktree
 A pull request lands as a squash commit, so its branch is never an ancestor of
 `test` and `git branch -d` refuses it. Let `just tidy` decide instead.
 
+The exception is a pull request whose whole purpose is ancestry: syncing `main`
+into `test`, and the promotion of `test` into `main`. Squashing one of those
+flattens the parent it exists to create, so it lands as a merge commit and its
+branch is deleted by hand after `just tidy` reports it as still unlanded.
+
 `just tidy` removes worktrees whose branch is landed in the base (by
 default `origin/test`) and deletes those branches, and prunes stale worktree
 administrative files. A branch is landed when it is an ancestor of the base or
