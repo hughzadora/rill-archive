@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { pluginRoot } from "../src/layout";
 
 const read = (path: string) => readFileSync(path, "utf8");
+const skillFile = (name: string) => `${pluginRoot}/skills/${name}/SKILL.md`;
 
 test("the root Rill skill describes the workflow and its approval gates", () => {
-  const skill = read("plugins/rill/skills/rill/SKILL.md");
+  const skill = read(skillFile("rill"));
   for (const step of [
     "Classify the request",
     "Inspect before asking",
@@ -25,21 +27,18 @@ test("the root Rill skill describes the workflow and its approval gates", () => 
 });
 
 test("grilling and grill-me carry the Rill interaction profile", () => {
-  for (const path of [
-    "plugins/rill/skills/grilling/SKILL.md",
-    "plugins/rill/skills/grill-me/SKILL.md",
-  ]) {
+  for (const path of [skillFile("grilling"), skillFile("grill-me")]) {
     const skill = read(path);
     expect(skill).toContain("AskUserQuestion");
     expect(skill).toContain("No questionnaires");
     expect(skill).toContain("technical choices");
   }
-  expect(read("plugins/rill/skills/grilling/SKILL.md")).toContain("Facts are yours");
-  expect(read("plugins/rill/skills/grilling/SKILL.md")).not.toContain("❓ **Q1**");
+  expect(read(skillFile("grilling"))).toContain("Facts are yours");
+  expect(read(skillFile("grilling"))).not.toContain("❓ **Q1**");
 });
 
 test("brainstorming hands the approved design to a Rill-native plan", () => {
-  const skill = read("plugins/rill/skills/brainstorming/SKILL.md");
+  const skill = read(skillFile("brainstorming"));
   expect(skill).not.toContain("superpowers:writing-plans");
   expect(skill).toContain("## Plan the Work");
   expect(skill).toContain("gh issue create");
@@ -47,14 +46,9 @@ test("brainstorming hands the approved design to a Rill-native plan", () => {
 });
 
 test("no skill depends on the separately installed Superpowers plugin", () => {
-  const skills = [
-    "plugins/rill/skills/rill/SKILL.md",
-    "plugins/rill/skills/grilling/SKILL.md",
-    "plugins/rill/skills/grill-me/SKILL.md",
-    "plugins/rill/skills/brainstorming/SKILL.md",
-  ];
+  const skills = ["rill", "grilling", "grill-me", "brainstorming"].map(skillFile);
   for (const path of skills) expect(read(path)).not.toContain("superpowers:writing-plans");
-  const register = read("plugins/rill/skills/rill-heritage/references/register.json");
+  const register = read(`${pluginRoot}/skills/rill-heritage/references/register.json`);
   expect(register).not.toContain("closing handoff still names");
-  expect(register).not.toContain("Bundled verbatim as plugins/rill/skills/grill-me");
+  expect(register).not.toContain(`Bundled verbatim as ${pluginRoot}/skills/grill-me`);
 });

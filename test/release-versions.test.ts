@@ -3,14 +3,19 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { manifests, workspaces } from "../src/layout";
 
 const CHECK = join(process.cwd(), "scripts/check-release-versions.ts");
 const BUN = process.execPath;
-const compiler = "packages/rill-compiler";
+// The fixture mirrors the real layout, so a workspace move keeps the gate and
+// its test pointing at the same place.
+const compiler = workspaces.compiler;
+const standard = workspaces.standard;
+const host = manifests.host;
 
 function fixture(rootVersion: string | undefined, hostVersion: string | undefined) {
   const root = mkdtempSync(join(tmpdir(), "rill-plugin-version-"));
-  const hostDirectory = join(root, "plugins/rill/.claude-plugin");
+  const hostDirectory = join(root, host, "..");
   mkdirSync(hostDirectory, { recursive: true });
   const rootManifest = {
     name: "rill",
@@ -24,11 +29,11 @@ function fixture(rootVersion: string | undefined, hostVersion: string | undefine
   writeFileSync(join(hostDirectory, "plugin.json"), JSON.stringify(hostManifest));
   mkdirSync(join(root, compiler), { recursive: true });
   writeFileSync(join(root, compiler, "package.json"), '{"version":"1.2.3"}');
-  mkdirSync(join(root, "packages/standard"));
-  writeFileSync(join(root, "packages/standard/package.json"), '{"version":"1.2.3"}');
+  mkdirSync(join(root, standard));
+  writeFileSync(join(root, standard, "package.json"), '{"version":"1.2.3"}');
   writeFileSync(
     join(root, "bun.lock"),
-    `{workspaces:{"${compiler}":{version:"1.2.3",},"packages/standard":{version:"1.2.3"}}}`,
+    `{workspaces:{"${compiler}":{version:"1.2.3",},"${standard}":{version:"1.2.3"}}}`,
   );
   return root;
 }
@@ -65,9 +70,7 @@ test("plugin version gate rejects mismatched root and host manifests", () => {
   try {
     const result = runCheck(root);
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain(
-      `plugin.json (1.2.3) and ${join(root, "plugins/rill/.claude-plugin/plugin.json")} (1.2.4)`,
-    );
+    expect(result.stderr).toContain(`plugin.json (1.2.3) and ${join(root, host)} (1.2.4)`);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -79,13 +82,13 @@ test("plugin version gate rejects missing versions and names the affected manife
     {
       rootVersion: "1.2.3",
       hostVersion: undefined,
-      expectedPath: "plugins/rill/.claude-plugin/plugin.json",
+      expectedPath: host,
     },
     { rootVersion: "", hostVersion: "1.2.3", expectedPath: "plugin.json" },
     {
       rootVersion: "1.2.3",
       hostVersion: "",
-      expectedPath: "plugins/rill/.claude-plugin/plugin.json",
+      expectedPath: host,
     },
   ]) {
     const root = fixture(rootVersion, hostVersion);
@@ -102,12 +105,10 @@ test("plugin version gate rejects missing versions and names the affected manife
 test("Standard version must match its own lockfile entry", () => {
   const root = fixture("1.2.3", "1.2.3");
   try {
-    writeFileSync(join(root, "packages/standard/package.json"), '{"version":"0.0.101"}');
+    writeFileSync(join(root, standard, "package.json"), '{"version":"0.0.101"}');
     const result = runCheck(root);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain(
-      "packages/standard/package.json (0.0.101) and bun.lock (1.2.3)",
-    );
+    expect(result.stderr).toContain(`${standard}/package.json (0.0.101) and bun.lock (1.2.3)`);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
