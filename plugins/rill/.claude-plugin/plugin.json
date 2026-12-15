@@ -1,6 +1,6 @@
 {
   "name": "rill",
-  "version": "0.0.31",
+  "version": "0.0.32",
   "description": "An agent engineering workflow shaped by Owner preferences, using upstream pstack and local-first verification.",
   "author": {
     "name": "hughzadora"

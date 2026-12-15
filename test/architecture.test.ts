@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { workspaces } from "../src/layout";
 
 const ROOT = process.cwd();
 
@@ -70,8 +71,8 @@ test("dependency boundary permits test modules to import production modules", ()
 test("repository consumers must use the compiler package exports", () => {
   const root = mkdtempSync(join(tmpdir(), "rill-package-boundary-"));
   const source = join(root, "src");
-  const compiler = join(root, "packages/rill-compiler");
-  const include = "^(src|packages/rill-compiler/src)/";
+  const compiler = join(root, workspaces.compiler);
+  const include = `^(src|${workspaces.compiler}/src)/`;
   try {
     mkdirSync(source);
     mkdirSync(join(compiler, "src"), { recursive: true });
@@ -81,7 +82,7 @@ test("repository consumers must use the compiler package exports", () => {
       join(root, "tsconfig.json"),
       JSON.stringify({
         compilerOptions: {
-          paths: { "@compiler-internal": ["./packages/rill-compiler/src/index.ts"] },
+          paths: { "@compiler-internal": [`./${workspaces.compiler}/src/index.ts`] },
         },
       }),
     );
@@ -98,14 +99,14 @@ test("repository consumers must use the compiler package exports", () => {
     expect(publicImport.status).toBe(0);
     expect(publicImport.stdout).toContain("2 modules");
 
-    for (const path of ["../packages/rill-compiler/src/index", "@compiler-internal"]) {
+    for (const path of [`../${workspaces.compiler}/src/index`, "@compiler-internal"]) {
       writeFileSync(entry, `import "${path}";\n`);
       const privateImport = cruise(root, source, include);
       const output = privateImport.stdout + privateImport.stderr;
       expect(privateImport.error).toBeUndefined();
       expect(privateImport.status).not.toBe(0);
       expect(output).toContain("no-private-compiler-package-imports");
-      expect(output).toContain("packages/rill-compiler/src/index.ts");
+      expect(output).toContain(`${workspaces.compiler}/src/index.ts`);
     }
   } finally {
     rmSync(root, { recursive: true, force: true });

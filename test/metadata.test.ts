@@ -93,7 +93,7 @@ test("metadata check never writes; sync converges without changing version autho
     writeFileSync(at(project), readFileSync(project, "utf8"));
     expect(run("sync").status).toBe(0);
     expect(run("check").status).toBe(0);
-    rmSync(at("packages/rill-compiler/bin/rill-quality.ts"));
+    rmSync(at(bins.quality));
     expect(run("check").status).not.toBe(0);
     manifest.appMeta.features.cli = false;
     manifest.appMeta.features.claudePlugin = false;

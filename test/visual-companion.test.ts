@@ -7,7 +7,9 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const SCRIPTS = join(import.meta.dir, "../plugins/rill/skills/brainstorming/scripts");
+import { pluginRoot, root } from "../src/layout";
+
+const SCRIPTS = join(root, pluginRoot, "skills/brainstorming/scripts");
 const SERVER = join(SCRIPTS, "server.cjs");
 const START_SERVER = join(SCRIPTS, "start-server.sh");
 const STOP_SERVER = join(SCRIPTS, "stop-server.sh");
