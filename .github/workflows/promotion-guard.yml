@@ -1,11 +1,38 @@
 name: promotion-guard
 
+# A branch name is not an acceptance record. This workflow runs only on pull
+# requests into `main` and supplies a required status context to the branch
+# ruleset. It verifies the exact same-repository `test` head, the acceptance
+# tag created after independent review, tree identity, the rebuilt history and
+# the merged commit shape. It never writes to git and never creates an
+# acceptance tag.
+#
+# The record's `Evidence:` must be a single http(s) URL: the guard fetches it
+# unauthenticated, and an immutable record with prose or a second URL can never
+# be corrected.
+#
+# The record's identity is the commit it targets, not the tag's name. Tags are
+# immutable, so a record that was created with the wrong target cannot be
+# renamed or moved; a corrected record must carry a distinct name (a `-rN`
+# suffix). The guard therefore searches `acceptance/*` for a record whose
+# target is exactly the PR head and whose message is well formed, and ignores
+# every other record.
+#
+# Version numbering restarted at 0.0.x on the Owner's decision, so this guard no
+# longer compares the candidate against the last tag on `main`: that comparison
+# would refuse every promotion. What it still requires is that the promotion
+# carries the rebuilt history — the `legacy/pre-rebuild-*` boundary must be an
+# ancestor of the promoted commit — and that the acceptance record names the
+# candidate's own version.
+
 on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
 
-permissions: {}
+permissions:
+  contents: read
+  pull-requests: read
 
 concurrency:
   group: promotion-guard-${{ github.event.pull_request.number }}
@@ -15,8 +42,132 @@ jobs:
   promotion-guard:
     name: promotion-guard
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Refuse promotion during the rebuild
+      - name: Check out main and test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          # The guard selects an acceptance record from the tags it can see, so
+          # the tag refs must be present and current.
+          fetch-tags: true
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Verify accepted promotion
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPOSITORY: ${{ github.repository }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          printf '%s\n' '::error::Promotion is disabled during the architecture rebuild.'
-          exit 1
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main refs/heads/test:refs/remotes/origin/test
+          HEAD_TREE=$(git rev-parse 'refs/remotes/origin/test^{tree}')
+          MAIN_SHA=$(git rev-parse refs/remotes/origin/main)
+          MAIN_TREE=$(git rev-parse 'refs/remotes/origin/main^{tree}')
+          MERGE_BASE=$(git rev-parse refs/remotes/origin/main)
+          export MERGE_BASE
+          ACCEPTANCE_TAG=""
+          # Tags are immutable, so the name is not the identity: a corrected
+          # record for the same commit may be named acceptance/<sha>-r2. Report
+          # every record to the selector, which picks the annotated one whose
+          # target is exactly the PR head and refuses ambiguity.
+          RECORDS_JSON="[]"
+          for candidate in $(git tag -l 'acceptance/*'); do
+            object=$(git rev-parse "${candidate}")
+            object_type=$(git cat-file -t "${object}")
+            commit=$(git rev-parse "${candidate}^{commit}")
+            message=$(git tag -l --format='%(contents)' "${candidate}")
+            RECORDS_JSON=$(jq -c --arg name "${candidate}" --arg objectType "${object_type}" \
+              --arg commit "${commit}" --arg message "${message}" \
+              '. + [{name: $name, objectType: $objectType, commit: $commit, message: $message}]' <<<"${RECORDS_JSON}")
+          done
+          export RECORDS_JSON
+          SELECTION_JSON=$(bun -e '
+            import { selectAcceptanceRecord } from "./scripts/promotion.ts";
+            const records = JSON.parse(process.env.RECORDS_JSON ?? "[]");
+            console.log(JSON.stringify(selectAcceptanceRecord(records, process.env.PR_HEAD_SHA)));
+          ')
+          echo "${SELECTION_JSON}"
+          if [ "$(jq -r .ok <<<"${SELECTION_JSON}")" != "true" ]; then
+            echo "::error::$(jq -r .reason <<<"${SELECTION_JSON}")"
+            exit 1
+          fi
+          ACCEPTANCE_TAG=$(jq -r .name <<<"${SELECTION_JSON}")
+          ACCEPTANCE_COMMIT="${PR_HEAD_SHA}"
+          ACCEPTANCE_TREE=$(jq -r .tree <<<"${SELECTION_JSON}")
+          ACCEPTANCE_VERSION=$(jq -r .version <<<"${SELECTION_JSON}")
+          EVIDENCE=$(jq -r .evidence <<<"${SELECTION_JSON}")
+          echo "::notice::acceptance record ${ACCEPTANCE_TAG} targets ${ACCEPTANCE_COMMIT}"
+          # The record is immutable once pushed, so refuse a malformed Evidence
+          # line here instead of letting curl fail on prose or a second URL.
+          if ! [[ "${EVIDENCE}" =~ ^https?://[^[:space:]]+$ ]]; then
+            echo "::error::acceptance record evidence must be a single http(s) URL"
+            exit 1
+          fi
+          EVIDENCE_STATUS=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "${EVIDENCE}" || true)
+          export ACCEPTANCE_COMMIT ACCEPTANCE_TREE EVIDENCE
+          export ACCEPTANCE_EVIDENCE_REACHABLE=false
+          if [ "${EVIDENCE_STATUS}" = "200" ]; then
+            export ACCEPTANCE_EVIDENCE_REACHABLE=true
+          fi
+          # The rebuild boundary is a tag, not a version: it marks the commit
+          # where the rebuilt history began, and a promotion must descend from
+          # it.
+          BOUNDARY_TAG=$(git tag -l 'legacy/pre-rebuild-*' | sort | tail -n 1)
+          BOUNDARY_COMMIT=""
+          BOUNDARY_IS_ANCESTOR=false
+          if [ -n "${BOUNDARY_TAG}" ]; then
+            BOUNDARY_COMMIT=$(git rev-parse "${BOUNDARY_TAG}^{commit}")
+            if git merge-base --is-ancestor "${BOUNDARY_COMMIT}" "${PR_HEAD_SHA}"; then
+              BOUNDARY_IS_ANCESTOR=true
+            fi
+          fi
+          export BOUNDARY_COMMIT BOUNDARY_IS_ANCESTOR
+          CANDIDATE_VERSION=$(jq -er '.version | strings' plugin.json)
+          export ACCEPTANCE_VERSION CANDIDATE_VERSION
+          CHECKS_JSON=$(gh api "repos/${REPOSITORY}/commits/${PR_HEAD_SHA}/check-runs" \
+            --jq '[.check_runs[] | select(.name=="verify" or .name=="analyze (javascript-typescript)") | {name,status,conclusion}]')
+          export CHECKS_JSON
+          export PR_BASE_REF="refs/heads/${PR_BASE_REF}"
+          export PR_HEAD_REF="refs/heads/${PR_HEAD_REF}"
+          export HEAD_TREE MAIN_TREE MAIN_SHA MERGE_BASE
+          bun -e '
+            import { decidePromotion } from "./scripts/promotion.ts";
+            const env = process.env;
+            const decision = decidePromotion({
+              baseRef: env.PR_BASE_REF!,
+              headRef: env.PR_HEAD_REF!,
+              headRepository: env.PR_HEAD_REPO!,
+              repository: env.REPOSITORY!,
+              headSha: env.PR_HEAD_SHA!,
+              acceptanceCommit: env.ACCEPTANCE_COMMIT!,
+              acceptanceTree: env.ACCEPTANCE_TREE ?? null,
+              acceptanceEvidence: env.EVIDENCE ?? null,
+              acceptanceEvidenceReachable: env.ACCEPTANCE_EVIDENCE_REACHABLE === "true",
+              headTree: env.HEAD_TREE!,
+              mainTree: env.MAIN_TREE!,
+              mainTip: env.MAIN_SHA!,
+              mergeBase: env.MERGE_BASE!,
+              mergeHead: env.PR_HEAD_SHA!,
+              candidateVersion: env.CANDIDATE_VERSION!,
+              acceptanceVersion: env.ACCEPTANCE_VERSION || null,
+              boundaryCommit: env.BOUNDARY_COMMIT || null,
+              boundaryIsAncestor: env.BOUNDARY_IS_ANCESTOR === "true",
+              requiredChecks: (env.CHECKS_JSON ? JSON.parse(env.CHECKS_JSON) : []).reduce((acc: Record<string, string>, check: {name:string;status:string;conclusion:string|null}) => {
+                if (check.status !== "completed") return acc;
+                if (acc[check.name] === "success") return acc;
+                acc[check.name] = check.conclusion ?? "pending";
+                return acc;
+              }, {}),
+            });
+            console.log(JSON.stringify(decision, null, 2));
+            if (!decision.allow) process.exit(1);
+          '
