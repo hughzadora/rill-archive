@@ -41,7 +41,7 @@ export const qualityPins = `${workspaces.compiler}/quality/versions.json`;
 
 // Binaries the `just` recipes invoke. They live here so a workspace move
 // changes this file, not a recipe string.
-const bins = {
+export const bins = {
   compiler: `${workspaces.compiler}/bin/rill-compiler.ts`,
   quality: `${workspaces.compiler}/bin/rill-quality.ts`,
 } as const;

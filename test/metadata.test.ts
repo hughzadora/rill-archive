@@ -4,13 +4,14 @@ import { symlinkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { APP_SCHEMA, getUserAgent, getVersion, getApiPath } from "../src/index";
+import { bins, manifests, projectInput } from "../src/layout";
 
-const host = "plugins/rill/.claude-plugin/plugin.json";
-const market = ".claude-plugin/marketplace.json";
-const compiler = "packages/rill-compiler/package.json";
-const standard = "packages/standard/package.json";
+const host = manifests.host;
+const market = manifests.marketplace;
+const compiler = manifests.compiler;
+const standard = manifests.standard;
 const files = ["package.json", "plugin.json", host, market, compiler, standard];
-const project = "rill-compiler.json";
+const project = projectInput;
 
 test("Rill exposes only immutable metadata and resolves versions by unit", () => {
   expect(Object.isFrozen(APP_SCHEMA.features)).toBe(true);
@@ -43,12 +44,7 @@ test("metadata check never writes; sync converges without changing version autho
       encoding: "utf8",
     });
   try {
-    for (const file of [
-      ...files,
-      project,
-      "packages/rill-compiler/bin/rill-compiler.ts",
-      "packages/rill-compiler/bin/rill-quality.ts",
-    ]) {
+    for (const file of [...files, project, bins.compiler, bins.quality]) {
       mkdirSync(dirname(at(file)), { recursive: true });
       writeFileSync(at(file), readFileSync(file));
     }
