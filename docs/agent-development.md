@@ -259,8 +259,9 @@ A promotion is accepted only when all of the following hold:
 - The evidence URL answers an unauthenticated request.
 - The `legacy/pre-rebuild-*` boundary commit is an ancestor of the promoted
   commit, so the promotion carries the rebuilt history.
-- `main` is the merge's first parent, the merge carries the accepted head
-  commit, and the two trees differ.
+- The current `main` tip is already contained in the promoted head, so the
+  promotion is a clean merge of `test` into `main` and not a divergent history,
+  and the two trees differ.
 
 The guard does not compare versions. Numbering restarted at `0.0.x` on the
 Owner's decision, so a candidate is not "newer" than the last tag on `main`;

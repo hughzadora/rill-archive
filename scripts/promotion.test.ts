@@ -3,6 +3,7 @@ import {
   decidePromotion,
   isEvidenceUrl,
   selectAcceptanceRecord,
+  summarizeCheckRuns,
   type AcceptanceRecord,
   type PromotionInput,
 } from "./promotion";
@@ -26,7 +27,6 @@ function input(overrides: Partial<PromotionInput> = {}): PromotionInput {
     mainTree: "tree-main",
     mainTip: OTHER,
     mergeBase: OTHER,
-    mergeHead: SHA,
     candidateVersion: "0.0.33",
     acceptanceVersion: "0.0.33",
     boundaryCommit: BOUNDARY,
@@ -51,14 +51,22 @@ describe("decidePromotion", () => {
     expect(decidePromotion(input({ baseRef: "refs/heads/test" }))).toMatchObject({ allow: false });
   });
 
-  test("accepts one successful run of each required check alongside push runs", () => {
-    expect(
-      decidePromotion(
-        input({
-          requiredChecks: { verify: "success", "analyze (javascript-typescript)": "success" },
-        }),
-      ).allow,
-    ).toBe(true);
+  test("collapses duplicate check runs to one state per name", () => {
+    const runs = [
+      { name: "verify", status: "completed", conclusion: "failure" },
+      { name: "verify", status: "completed", conclusion: "success" },
+      { name: "analyze (javascript-typescript)", status: "in_progress", conclusion: null },
+      { name: "analyze (javascript-typescript)", status: "completed", conclusion: "success" },
+      { name: "verify", status: "in_progress", conclusion: null },
+    ];
+    expect(summarizeCheckRuns(runs)).toEqual({
+      verify: "success",
+      "analyze (javascript-typescript)": "success",
+    });
+    // A completed failure with no later success is not green.
+    expect(summarizeCheckRuns(runs.slice(0, 1)).verify).toBe("failure");
+    // An unfinished run alone is no evidence at all.
+    expect(summarizeCheckRuns(runs.slice(2, 3))).toEqual({});
   });
 
   test("refuses an unaccepted, stale, or unverified head", () => {
@@ -87,9 +95,8 @@ describe("decidePromotion", () => {
     ).toMatchObject({ allow: false });
   });
 
-  test("refuses a merge that does not carry exactly the accepted tree", () => {
+  test("refuses a head that does not contain the current main tip", () => {
     expect(decidePromotion(input({ mergeBase: SHA }))).toMatchObject({ allow: false });
-    expect(decidePromotion(input({ mergeHead: OTHER }))).toMatchObject({ allow: false });
     expect(decidePromotion(input({ mainTree: "tree-accepted" }))).toMatchObject({ allow: false });
   });
 

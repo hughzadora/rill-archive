@@ -4,8 +4,8 @@ name: promotion-guard
 # requests into `main` and supplies a required status context to the branch
 # ruleset. It verifies the exact same-repository `test` head, the acceptance
 # tag created after independent review, tree identity, the rebuilt history and
-# the merged commit shape. It never writes to git and never creates an
-# acceptance tag.
+# that the promotion is a clean merge of `main` into the accepted head. It never
+# writes to git and never creates an acceptance tag.
 #
 # The record's `Evidence:` must be a single http(s) URL: the guard fetches it
 # unauthenticated, and an immutable record with prose or a second URL can never
@@ -72,7 +72,11 @@ jobs:
           HEAD_TREE=$(git rev-parse 'refs/remotes/origin/test^{tree}')
           MAIN_SHA=$(git rev-parse refs/remotes/origin/main)
           MAIN_TREE=$(git rev-parse 'refs/remotes/origin/main^{tree}')
-          MERGE_BASE=$(git rev-parse refs/remotes/origin/main)
+          # The merge base is the real one between the two tips. It must equal
+          # the main tip, which proves main is already contained in the
+          # promoted head and the promotion is a clean merge, not a divergent
+          # history resolved at merge time.
+          MERGE_BASE=$(git merge-base "${MAIN_SHA}" "${PR_HEAD_SHA}")
           export MERGE_BASE
           ACCEPTANCE_TAG=""
           # Tags are immutable, so the name is not the identity: a corrected
@@ -140,7 +144,7 @@ jobs:
           export PR_HEAD_REF="refs/heads/${PR_HEAD_REF}"
           export HEAD_TREE MAIN_TREE MAIN_SHA MERGE_BASE
           bun -e '
-            import { decidePromotion } from "./scripts/promotion.ts";
+            import { decidePromotion, summarizeCheckRuns } from "./scripts/promotion.ts";
             const env = process.env;
             const decision = decidePromotion({
               baseRef: env.PR_BASE_REF!,
@@ -156,17 +160,13 @@ jobs:
               mainTree: env.MAIN_TREE!,
               mainTip: env.MAIN_SHA!,
               mergeBase: env.MERGE_BASE!,
-              mergeHead: env.PR_HEAD_SHA!,
               candidateVersion: env.CANDIDATE_VERSION!,
               acceptanceVersion: env.ACCEPTANCE_VERSION || null,
               boundaryCommit: env.BOUNDARY_COMMIT || null,
               boundaryIsAncestor: env.BOUNDARY_IS_ANCESTOR === "true",
-              requiredChecks: (env.CHECKS_JSON ? JSON.parse(env.CHECKS_JSON) : []).reduce((acc: Record<string, string>, check: {name:string;status:string;conclusion:string|null}) => {
-                if (check.status !== "completed") return acc;
-                if (acc[check.name] === "success") return acc;
-                acc[check.name] = check.conclusion ?? "pending";
-                return acc;
-              }, {}),
+              requiredChecks: summarizeCheckRuns(
+                env.CHECKS_JSON ? JSON.parse(env.CHECKS_JSON) : [],
+              ),
             });
             console.log(JSON.stringify(decision, null, 2));
             if (!decision.allow) process.exit(1);
