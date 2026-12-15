@@ -238,5 +238,30 @@ a new line is expected only for a stable release. The stable build verifies
 every recorded identity against identical bytes. Only a matching `vX.Y.Z` push
 on `main` history can export stable archives.
 Verify `SHA256SUMS` inside the output directory and retain `provenance.json`.
-Use the historical checkout to recover earlier batches. Promotion and
-publication remain disabled during the rebuild and need Owner authorization.
+Use the historical checkout to recover earlier batches.
+
+## Promoting `test` to `main`
+
+Publication stays disabled during the rebuild: `release.yml` refuses every
+dispatch. Promotion is open, and the `promotion-guard` workflow is its required
+check on a pull request into `main`.
+
+A promotion is accepted only when all of the following hold:
+
+- The pull request is from `test` in this repository, not a fork or a task
+  branch, and its head is the exact accepted commit.
+- The required checks (`verify`, `analyze (javascript-typescript)`) are green on
+  that head SHA.
+- An annotated `acceptance/<sha>` tag targets that head and names its tree, its
+  version and one evidence URL. Independent review creates the tag after
+  reviewing the integrated `test` branch; the guard validates the record's shape
+  and cannot vouch for the evidence itself.
+- The evidence URL answers an unauthenticated request.
+- The `legacy/pre-rebuild-*` boundary commit is an ancestor of the promoted
+  commit, so the promotion carries the rebuilt history.
+- `main` is the merge's first parent, the merge carries the accepted head
+  commit, and the two trees differ.
+
+The guard does not compare versions. Numbering restarted at `0.0.x` on the
+Owner's decision, so a candidate is not "newer" than the last tag on `main`;
+the rebuilt-history requirement carries the guarantee the comparison used to.
