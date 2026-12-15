@@ -119,3 +119,39 @@ test("the policy exempts pre-policy history without exempting new messages", () 
   expect(fresh.status).not.toBe(0);
   expect(fresh.stdout + fresh.stderr).toContain("type-empty");
 });
+
+test("the policy applies to a backdated commit that claims a pre-policy date", () => {
+  withGitRepo((repo) => {
+    const policyDate = "2026-01-02T00:00:00+00:00";
+    const env = { GIT_COMMITTER_DATE: policyDate, GIT_AUTHOR_DATE: policyDate };
+    assertOk(git(repo, ["add", "commitlint.config.mjs"]));
+    assertOk(
+      git(
+        repo,
+        ["commit", "--no-verify", "-m", "build(tooling): introduce the commit policy"],
+        env,
+      ),
+    );
+    const base = git(repo, ["rev-parse", "HEAD"]).stdout.trim();
+
+    // A new, non-conventional message whose committer date claims a time before
+    // the policy commit. A date-based exemption would skip it.
+    writeFileSync(join(repo, "backdated.txt"), "content\n");
+    assertOk(git(repo, ["add", "backdated.txt"]));
+    assertOk(
+      git(repo, ["commit", "--no-verify", "-m", "this breaks the policy no type here"], {
+        GIT_COMMITTER_DATE: "2025-12-01T00:00:00+00:00",
+        GIT_AUTHOR_DATE: "2025-12-01T00:00:00+00:00",
+      }),
+    );
+
+    const linted = spawnSync(
+      process.execPath,
+      ["--bun", "run", "commitlint", "--from", base, "--to", "HEAD"],
+      { cwd: repo, encoding: "utf8" },
+    );
+    expect(linted.error).toBeUndefined();
+    expect(linted.status).not.toBe(0);
+    expect(linted.stdout + linted.stderr).toContain("type-empty");
+  });
+});

@@ -29,14 +29,16 @@ export type PromotionInput = {
   acceptanceEvidenceReachable: boolean;
   /** Tree of the PR head (the accepted `test` tip). */
   headTree: string;
-  /** SHA of the current `main` tip, which must be the merge's first parent. */
-  mainTip: string;
   /** Tree of the current `main` tip. */
   mainTree: string;
-  /** SHA of the first parent of the proposed promotion merge. */
+  /** SHA of the current `main` tip. */
+  mainTip: string;
+  /**
+   * Merge base of the current `main` tip and the PR head. It must equal the
+   * `main` tip: a promotion is only a clean merge of `test` into `main` when
+   * `main` is already contained in the promoted head.
+   */
   mergeBase: string;
-  /** Exact commit proposed as the merge's second parent. */
-  mergeHead: string;
   /** Version in the candidate's authoritative plugin manifest. */
   candidateVersion: string;
   /** Version named in the acceptance tag message. */
@@ -130,10 +132,29 @@ function refuse(reason: string): PromotionDecision {
 
 const REQUIRED_CHECK_NAMES = ["verify", "analyze (javascript-typescript)"] as const;
 
+/** One check run as the GitHub API reports it. */
+export type CheckRun = { name: string; status: string; conclusion: string | null };
+
+/**
+ * Collapse the check runs for a commit into one state per name. A branch tip
+ * can carry both push and pull-request runs for the same check name: one
+ * successful run is enough, and a later successful run replaces an earlier
+ * failure. A run that has not completed contributes nothing.
+ */
+export function summarizeCheckRuns(
+  runs: readonly CheckRun[],
+): Record<string, "success" | "failure" | "pending"> {
+  const summary: Record<string, "success" | "failure" | "pending"> = {};
+  for (const run of runs) {
+    if (run.status !== "completed") continue;
+    if (summary[run.name] === "success") continue;
+    summary[run.name] =
+      run.conclusion === "success" || run.conclusion === "failure" ? run.conclusion : "pending";
+  }
+  return summary;
+}
+
 function requiredChecksPassed(input: PromotionInput): boolean {
-  // A branch tip can carry both push and pull-request runs for the same check
-  // name. One successful run of each required check is enough; a failed run
-  // does not erase a later successful run, but no evidence does.
   return REQUIRED_CHECK_NAMES.every((name) => input.requiredChecks[name] === "success");
 }
 
@@ -171,8 +192,7 @@ export function decidePromotion(input: PromotionInput): PromotionDecision {
     [!input.acceptanceEvidenceReachable, "acceptance record has no reachable evidence URL"],
     [EMPTY(input.boundaryCommit), "the rebuild boundary tag is missing"],
     [!input.boundaryIsAncestor, "the promoted commit does not carry the rebuilt history"],
-    [input.mergeBase !== input.mainTip, "merge base is not the current main tip"],
-    [input.mergeHead !== input.headSha, "merge does not carry the accepted head commit"],
+    [input.mergeBase !== input.mainTip, "the PR head does not contain the current main tip"],
     [input.mainTree === input.headTree, "main and test already have the same tree"],
     [
       input.acceptanceVersion !== input.candidateVersion,
